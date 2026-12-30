@@ -45,13 +45,25 @@
     <form id="loginForm" class="space-y-4">
       <div>
         <label class="block text-xs font-semibold text-gray-700 mb-1">Login ID</label>
-        <input id="loginIdInput" type="text" required placeholder="Enter Login ID" class="w-full bg-gray-50 border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500" />
+        <input id="loginIdInput" type="text" required placeholder="Enter Login ID (e.g. Sam-admin)" class="w-full bg-gray-50 border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500" />
       </div>
       <div>
         <label class="block text-xs font-semibold text-gray-700 mb-1">Password</label>
         <input id="loginPassInput" type="password" required placeholder="Enter password" class="w-full bg-gray-50 border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500" />
       </div>
       <button type="submit" class="w-full py-3 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-sm font-bold shadow-sm transition">Sign In</button>
+    </form>
+
+    <div class="border-t border-gray-100 pt-3 flex items-center justify-between text-xs">
+      <button id="toggleResetBtn" type="button" class="text-orange-600 font-semibold hover:underline">Reset Admin Password</button>
+      <button id="clearCacheBtn" type="button" class="text-gray-500 hover:underline">Clear Local Cache</button>
+    </div>
+
+    <form id="adminResetForm" class="hidden bg-gray-50 border border-gray-200 rounded-xl p-3.5 space-y-2.5">
+      <p class="text-[11px] font-bold text-gray-700">Set New Admin Password (Sam-admin)</p>
+      <input id="resetAdminId" type="text" value="Sam-admin" required class="w-full bg-white border border-gray-300 rounded-lg px-3 py-1.5 text-xs" />
+      <input id="resetAdminPass" type="password" required placeholder="New password (min 4 chars)" class="w-full bg-white border border-gray-300 rounded-lg px-3 py-1.5 text-xs" />
+      <button type="submit" class="w-full py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">Update & Sync Admin Password</button>
     </form>
   </section>
 
@@ -333,6 +345,7 @@
 <script>
 const SHEETS_API_URL = 'https://script.google.com/macros/s/AKfycbw9ugQccVjZrZqLjd_pRFm1oUzB47TwK_vS7GNxbU_VzrepIQcLfOgOoiSxAggzWxxKLQ/exec';
 const QUEUE_KEY = 'hl_sheets_queue_v1';
+const EMP_CACHE_KEY = 'hl_employees_cache_v1';
 const PIN_SALT = 'HL_ATTENDANCE_V2_SALT';
 
 const EXTRA_SCHEMA = {
@@ -346,15 +359,34 @@ function escapeHtml(str) {
   return String(str ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
 }
 
+function normalizeId(val) {
+  return String(val ?? '').trim().toLowerCase();
+}
+
 function isHexSha256(val) {
   return typeof val === 'string' && /^[a-f0-9]{64}$/i.test(val.trim());
 }
 
 async function hashPinSha256(pin, employeeId = '') {
   const cleanPin = String(pin ?? '').trim();
-  const data = new TextEncoder().encode(`${PIN_SALT}:${String(employeeId).toUpperCase()}:${cleanPin}`);
+  const data = new TextEncoder().encode(`${PIN_SALT}:${String(employeeId).trim().toUpperCase()}:${cleanPin}`);
   const buf = await crypto.subtle.digest('SHA-256', data);
   return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+function saveEmployeesCache(employees) {
+  try {
+    localStorage.setItem(EMP_CACHE_KEY, JSON.stringify(employees));
+  } catch {}
+}
+
+function loadEmployeesCache() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(EMP_CACHE_KEY) || 'null');
+    return Array.isArray(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
 }
 
 function updateSyncBadge(text, tone = 'neutral') {
@@ -445,15 +477,38 @@ let state = {
   ]
 };
 
+const cachedEmployees = loadEmployeesCache();
+if (cachedEmployees && cachedEmployees.length) {
+  state.employees = cachedEmployees;
+}
+
 (async function hydrateFromSheets() {
   const data = await SheetsSync.bootstrap();
   if (!data) return;
   if (Array.isArray(data.employees) && data.employees.length) {
-    state.employees = data.employees.map(e => ({
-      id: String(e.id || '').trim(), name: String(e.name || '').trim(), mobile: String(e.mobile || ''),
-      role: String(e.role || 'Employee'), storeCode: String(e.storeCode || 'TBT5'), wo: String(e.wo || 'Sun'),
-      pin: String(e.pin || '1234'), photo: String(e.photo || '')
-    })).filter(e => e.id);
+    const localById = new Map(state.employees.map(e => [normalizeId(e.id), e]));
+    state.employees = data.employees.map(e => {
+      const id = String(e.id || '').trim();
+      const local = localById.get(normalizeId(id));
+      const sheetPin = String(e.pin || '').trim();
+      const pin = (local && local._pinUpdatedAt && (!sheetPin || sheetPin !== local.pin))
+        ? local.pin
+        : (sheetPin || local?.pin || '1234');
+      return {
+        id: local?.id || id,
+        name: String(e.name || local?.name || '').trim(),
+        mobile: String(e.mobile || local?.mobile || ''),
+        role: String(e.role || local?.role || 'Employee'),
+        storeCode: String(e.storeCode || local?.storeCode || 'TBT5'),
+        wo: String(e.wo || local?.wo || 'Sun'),
+        pin,
+        photo: String(e.photo || local?.photo || '')
+      };
+    }).filter(e => e.id);
+    if (!state.employees.some(e => normalizeId(e.id) === 'sam-admin')) {
+      state.employees.unshift({ id: 'Sam-admin', name: 'Samuel James', mobile: '', role: 'Admin / Ops Lead', storeCode: 'TBT5', wo: 'Sun', pin: 'Saml@007', photo: '' });
+    }
+    saveEmployeesCache(state.employees);
   }
   if (Array.isArray(data.stores) && data.stores.length) {
     state.stores = data.stores.map(s => ({
@@ -462,6 +517,40 @@ let state = {
     })).filter(s => s.code);
   }
 })();
+
+document.getElementById('toggleResetBtn').addEventListener('click', () => {
+  document.getElementById('adminResetForm').classList.toggle('hidden');
+});
+
+document.getElementById('clearCacheBtn').addEventListener('click', () => {
+  localStorage.removeItem(EMP_CACHE_KEY);
+  localStorage.removeItem(QUEUE_KEY);
+  alert('Local cache cleared. Reloading...');
+  location.reload();
+});
+
+document.getElementById('adminResetForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const targetId = document.getElementById('resetAdminId').value.trim() || 'Sam-admin';
+  const newPass = document.getElementById('resetAdminPass').value.trim();
+  if (newPass.length < 4) return alert('Password must be at least 4 characters.');
+
+  let idx = state.employees.findIndex(emp => normalizeId(emp.id) === normalizeId(targetId));
+  if (idx < 0) {
+    state.employees.unshift({ id: targetId, name: 'Samuel James', mobile: '', role: 'Admin / Ops Lead', storeCode: 'TBT5', wo: 'Sun', pin: '', photo: '' });
+    idx = 0;
+  }
+  const emp = state.employees[idx];
+  emp.pin = await hashPinSha256(newPass, emp.id);
+  emp._pinUpdatedAt = Date.now();
+  saveEmployeesCache(state.employees);
+  await SheetsSync.send({ action: 'upsertEmployee', employee: emp, actorId: emp.id });
+  document.getElementById('loginIdInput').value = emp.id;
+  document.getElementById('loginPassInput').value = newPass;
+  document.getElementById('adminResetForm').reset();
+  document.getElementById('adminResetForm').classList.add('hidden');
+  alert(`Updated password for ${emp.id} and queued Sheets sync.`);
+});
 
 document.querySelectorAll('.tab-btn').forEach(btn => {
   btn.addEventListener('click', () => {
@@ -478,8 +567,8 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const id = document.getElementById('loginIdInput').value.trim();
   const pass = document.getElementById('loginPassInput').value.trim();
-  const user = state.employees.find(emp => String(emp.id).toLowerCase() === id.toLowerCase());
-  if (!user) return alert('Invalid ID or Password. Try SAM-2708 / 1234');
+  const user = state.employees.find(emp => normalizeId(emp.id) === normalizeId(id));
+  if (!user) return alert('Invalid ID or Password. Try Sam-admin / Saml@007');
 
   const enteredHash = await hashPinSha256(pass, user.id);
   const storedPin = String(user.pin || '').trim();
@@ -490,10 +579,11 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
     matched = (pass === storedPin);
     if (matched) {
       user.pin = enteredHash;
+      saveEmployeesCache(state.employees);
       await SheetsSync.send({ action: 'upsertEmployee', employee: user, actorId: user.id });
     }
   }
-  if (!matched) return alert('Invalid ID or Password. Try SAM-2708 / 1234');
+  if (!matched) return alert('Invalid ID or Password. Try Sam-admin / Saml@007');
 
   state.currentUser = user;
   document.getElementById('loginView').classList.add('hidden');
@@ -648,6 +738,7 @@ document.getElementById('empPhotoInput').addEventListener('change', function(e) 
 
 document.getElementById('empForm').addEventListener('submit', async (e) => {
   e.preventDefault();
+  const editKey = normalizeId(document.getElementById('editEmpId').value);
   const id = document.getElementById('empLoginId').value.trim();
   const name = document.getElementById('empName').value.trim();
   const mobile = document.getElementById('empMobile').value.trim();
@@ -655,27 +746,60 @@ document.getElementById('empForm').addEventListener('submit', async (e) => {
   const role = document.getElementById('empRole').value;
   const wo = document.getElementById('empWo').value;
   const rawPin = document.getElementById('empPin').value.trim();
-  const existing = state.employees.find(emp => emp.id === id);
+
+  const existingIdx = state.employees.findIndex(emp =>
+    normalizeId(emp.id) === normalizeId(id) || (editKey && normalizeId(emp.id) === editKey)
+  );
+  const existing = existingIdx >= 0 ? state.employees[existingIdx] : null;
+  const canonicalId = existing?.id || id;
 
   let pinHash;
-  if (rawPin) pinHash = isHexSha256(rawPin) ? rawPin.toLowerCase() : await hashPinSha256(rawPin, id);
-  else if (existing && existing.pin) pinHash = existing.pin;
-  else pinHash = await hashPinSha256('1234', id);
+  let pinChanged = false;
+  if (rawPin) {
+    pinHash = isHexSha256(rawPin) ? rawPin.toLowerCase() : await hashPinSha256(rawPin, canonicalId);
+    pinChanged = true;
+  } else if (existing && existing.pin) {
+    pinHash = existing.pin;
+  } else {
+    pinHash = await hashPinSha256('1234', canonicalId);
+  }
 
-  const emp = { id, name, mobile, role, storeCode, wo, pin: pinHash, photo: pendingCompressedPhoto || (existing ? existing.photo : '') };
-  if (existing) Object.assign(existing, emp); else state.employees.push(emp);
+  const emp = {
+    id: canonicalId,
+    name,
+    mobile,
+    role,
+    storeCode,
+    wo,
+    pin: pinHash,
+    photo: pendingCompressedPhoto || (existing ? existing.photo : ''),
+    _pinUpdatedAt: pinChanged ? Date.now() : (existing?._pinUpdatedAt || 0)
+  };
+
+  if (existingIdx >= 0) state.employees[existingIdx] = emp;
+  else state.employees.push(emp);
+
+  saveEmployeesCache(state.employees);
+  if (state.currentUser && normalizeId(state.currentUser.id) === normalizeId(canonicalId)) {
+    state.currentUser = emp;
+    updateRefPhotoUI();
+  }
+
   pendingCompressedPhoto = '';
   document.getElementById('empPhotoStatus').textContent = 'No file chosen';
   document.getElementById('editEmpId').value = '';
+  document.getElementById('empPin').value = '1234';
+  document.getElementById('empPin').placeholder = 'Leave blank to keep';
   e.target.reset();
   renderRoster(); renderLedger();
-  logAudit('INFO', `Employee saved (PIN hashed): ${name} (${id})`);
+  logAudit('INFO', `Employee saved (PIN hashed): ${name} (${canonicalId})`);
   await SheetsSync.send({ action: 'upsertEmployee', employee: emp, actorId: state.currentUser?.id || '' });
 });
 
 window.editEmp = function(id) {
-  const emp = state.employees.find(e => e.id === id);
+  const emp = state.employees.find(e => normalizeId(e.id) === normalizeId(id));
   if (!emp) return;
+  pendingCompressedPhoto = '';
   document.getElementById('editEmpId').value = emp.id;
   document.getElementById('empLoginId').value = emp.id;
   document.getElementById('empName').value = emp.name;
@@ -724,7 +848,8 @@ function renderRoster() {
 }
 
 window.removeEmp = async function(id) {
-  state.employees = state.employees.filter(e => e.id !== id);
+  state.employees = state.employees.filter(e => normalizeId(e.id) !== normalizeId(id));
+  saveEmployeesCache(state.employees);
   renderRoster(); renderLedger();
   logAudit('INFO', `Employee deleted: ${id}`);
   await SheetsSync.send({ action: 'deleteEmployee', id, actorId: state.currentUser?.id || '' });
@@ -782,6 +907,7 @@ document.getElementById('rollbackBtn').addEventListener('click', () => {
   const parsed = JSON.parse(snap);
   state.employees = parsed.employees || state.employees;
   state.stores = parsed.stores || state.stores;
+  saveEmployeesCache(state.employees);
   renderRoster(); renderStores(); renderLedger();
   alert('System rolled back to snapshot');
 });
