@@ -353,7 +353,7 @@
 </main>
 
 <script>
-const SHEETS_API_URL = 'https://script.google.com/macros/s/AKfycbw9ugQccVjZrZqLjd_pRFm1oUzB47TwK_vS7GNxbU_VzrepIQcLfOgOoiSxAggzWxxKLQ/exec';
+const SHEETS_API_URL = 'https://script.google.com/macros/s/AKfycbwhEXKHLI3zCChbM-Ti4HtBDqjRCrwfqNbFMX7Qo9lMzSIUkhdqsqfb9jNOOSP9jHQJDQ/exec';
 const QUEUE_KEY = 'hl_sheets_queue_v1';
 const EMP_CACHE_KEY = 'hl_employees_cache_v1';
 const RBAC_KEY = 'hl_role_permissions_v1';
@@ -433,7 +433,8 @@ function loadRbac() {
     const base = cloneRbac();
     if (!raw || typeof raw !== 'object') return base;
     ROLES.forEach(role => {
-      if (raw[role]) base[role] = Object.assign({}, base[role], raw[role]);
+      const match = Object.keys(raw).find(k => k.trim().toLowerCase() === role.toLowerCase());
+      if (match && raw[match]) base[role] = Object.assign({}, base[role], raw[match]);
     });
     base['Admin / Ops Lead'] = Object.assign({}, DEFAULT_RBAC['Admin / Ops Lead']);
     return base;
@@ -455,7 +456,9 @@ function isAdminUser(user = state.currentUser) {
 function can(permissionKey) {
   if (!state.currentUser) return false;
   if (isAdminUser(state.currentUser)) return true;
-  const rolePerms = state.rbac[state.currentUser.role] || DEFAULT_RBAC['Employee'];
+  const userRole = String(state.currentUser.role || '').trim().toLowerCase();
+  const matchedKey = Object.keys(state.rbac).find(r => r.trim().toLowerCase() === userRole);
+  const rolePerms = matchedKey ? state.rbac[matchedKey] : DEFAULT_RBAC['Employee'];
   return Boolean(rolePerms[permissionKey]);
 }
 
@@ -563,6 +566,7 @@ if (cachedEmployees && cachedEmployees.length) state.employees = cachedEmployees
 (async function hydrateFromSheets() {
   const data = await SheetsSync.bootstrap();
   if (!data) return;
+
   if (Array.isArray(data.employees) && data.employees.length) {
     const localById = new Map(state.employees.map(e => [normalizeId(e.id), e]));
     state.employees = data.employees.map(e => {
@@ -588,11 +592,37 @@ if (cachedEmployees && cachedEmployees.length) state.employees = cachedEmployees
     }
     saveEmployeesCache(state.employees);
   }
+
   if (Array.isArray(data.stores) && data.stores.length) {
     state.stores = data.stores.map(s => ({
-      id: String(s.id || ('s_' + Date.now())), code: String(s.code || ''),
-      coords: String(s.coords || '12.971599, 77.594566'), radius: Number(s.radius || 200)
+      id: String(s.id || ('s_' + Date.now())),
+      code: String(s.code || ''),
+      coords: String(s.coords || (s.lat && s.lng ? `${s.lat}, ${s.lng}` : '12.971599, 77.594566')),
+      radius: Number(s.radius || 200)
     })).filter(s => s.code);
+  }
+
+  if (Array.isArray(data.rolePermissions) && data.rolePermissions.length) {
+    data.rolePermissions.forEach(item => {
+      const role = String(item.role || '').trim();
+      if (!role || role.toLowerCase() === 'admin / ops lead') return;
+      try {
+        const parsed = typeof item.permissionsJson === 'string'
+          ? JSON.parse(item.permissionsJson)
+          : item.permissionsJson;
+        if (parsed && typeof parsed === 'object') {
+          const matchedKey = Object.keys(state.rbac).find(r => r.trim().toLowerCase() === role.toLowerCase()) || role;
+          state.rbac[matchedKey] = Object.assign({}, DEFAULT_RBAC[matchedKey] || DEFAULT_RBAC['Employee'], parsed);
+        }
+      } catch {}
+    });
+    saveRbac(state.rbac);
+    if (state.currentUser) {
+      initRbacUI();
+      applyRoleAccessUI();
+      renderRoster();
+      renderStores();
+    }
   }
 })();
 
@@ -676,6 +706,7 @@ document.getElementById('saveRbacBtn').addEventListener('click', async () => {
 document.getElementById('clearCacheBtn').addEventListener('click', () => {
   localStorage.removeItem(EMP_CACHE_KEY);
   localStorage.removeItem(QUEUE_KEY);
+  localStorage.removeItem(RBAC_KEY);
   alert('Local cache cleared. Reloading...');
   location.reload();
 });
