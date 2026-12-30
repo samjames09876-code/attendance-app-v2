@@ -45,7 +45,7 @@
     <form id="loginForm" class="space-y-4">
       <div>
         <label class="block text-xs font-semibold text-gray-700 mb-1">Login ID</label>
-        <input id="loginIdInput" type="text" required placeholder="Enter Login ID (e.g. Sam-admin)" class="w-full bg-gray-50 border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500" />
+        <input id="loginIdInput" type="text" required placeholder="Enter Login ID" class="w-full bg-gray-50 border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500" />
       </div>
       <div>
         <label class="block text-xs font-semibold text-gray-700 mb-1">Password</label>
@@ -53,18 +53,9 @@
       </div>
       <button type="submit" class="w-full py-3 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-sm font-bold shadow-sm transition">Sign In</button>
     </form>
-
-    <div class="border-t border-gray-100 pt-3 flex items-center justify-between text-xs">
-      <button id="toggleResetBtn" type="button" class="text-orange-600 font-semibold hover:underline">Reset Admin Password</button>
+    <div class="border-t border-gray-100 pt-3 flex items-center justify-end text-xs">
       <button id="clearCacheBtn" type="button" class="text-gray-500 hover:underline">Clear Local Cache</button>
     </div>
-
-    <form id="adminResetForm" class="hidden bg-gray-50 border border-gray-200 rounded-xl p-3.5 space-y-2.5">
-      <p class="text-[11px] font-bold text-gray-700">Set New Admin Password (Sam-admin)</p>
-      <input id="resetAdminId" type="text" value="Sam-admin" required class="w-full bg-white border border-gray-300 rounded-lg px-3 py-1.5 text-xs" />
-      <input id="resetAdminPass" type="password" required placeholder="New password (min 4 chars)" class="w-full bg-white border border-gray-300 rounded-lg px-3 py-1.5 text-xs" />
-      <button type="submit" class="w-full py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">Update & Sync Admin Password</button>
-    </form>
   </section>
 
   <div id="dashboardView" class="hidden space-y-6">
@@ -518,38 +509,11 @@ if (cachedEmployees && cachedEmployees.length) {
   }
 })();
 
-document.getElementById('toggleResetBtn').addEventListener('click', () => {
-  document.getElementById('adminResetForm').classList.toggle('hidden');
-});
-
 document.getElementById('clearCacheBtn').addEventListener('click', () => {
   localStorage.removeItem(EMP_CACHE_KEY);
   localStorage.removeItem(QUEUE_KEY);
   alert('Local cache cleared. Reloading...');
   location.reload();
-});
-
-document.getElementById('adminResetForm').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const targetId = document.getElementById('resetAdminId').value.trim() || 'Sam-admin';
-  const newPass = document.getElementById('resetAdminPass').value.trim();
-  if (newPass.length < 4) return alert('Password must be at least 4 characters.');
-
-  let idx = state.employees.findIndex(emp => normalizeId(emp.id) === normalizeId(targetId));
-  if (idx < 0) {
-    state.employees.unshift({ id: targetId, name: 'Samuel James', mobile: '', role: 'Admin / Ops Lead', storeCode: 'TBT5', wo: 'Sun', pin: '', photo: '' });
-    idx = 0;
-  }
-  const emp = state.employees[idx];
-  emp.pin = await hashPinSha256(newPass, emp.id);
-  emp._pinUpdatedAt = Date.now();
-  saveEmployeesCache(state.employees);
-  await SheetsSync.send({ action: 'upsertEmployee', employee: emp, actorId: emp.id });
-  document.getElementById('loginIdInput').value = emp.id;
-  document.getElementById('loginPassInput').value = newPass;
-  document.getElementById('adminResetForm').reset();
-  document.getElementById('adminResetForm').classList.add('hidden');
-  alert(`Updated password for ${emp.id} and queued Sheets sync.`);
 });
 
 document.querySelectorAll('.tab-btn').forEach(btn => {
@@ -568,7 +532,7 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
   const id = document.getElementById('loginIdInput').value.trim();
   const pass = document.getElementById('loginPassInput').value.trim();
   const user = state.employees.find(emp => normalizeId(emp.id) === normalizeId(id));
-  if (!user) return alert('Invalid ID or Password. Try Sam-admin / Saml@007');
+  if (!user) return alert('Invalid ID or Password.');
 
   const enteredHash = await hashPinSha256(pass, user.id);
   const storedPin = String(user.pin || '').trim();
@@ -583,7 +547,7 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
       await SheetsSync.send({ action: 'upsertEmployee', employee: user, actorId: user.id });
     }
   }
-  if (!matched) return alert('Invalid ID or Password. Try Sam-admin / Saml@007');
+  if (!matched) return alert('Invalid ID or Password.');
 
   state.currentUser = user;
   document.getElementById('loginView').classList.add('hidden');
