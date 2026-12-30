@@ -33,6 +33,7 @@
     <button data-tab="tab2" class="tab-btn px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap text-gray-600 hover:bg-gray-100 transition">Roster & Photo Upload</button>
     <button data-tab="tab3" class="tab-btn px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap text-gray-600 hover:bg-gray-100 transition">Attendance Ledger & CSV</button>
     <button data-tab="tab4" class="tab-btn px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap text-gray-600 hover:bg-gray-100 transition">System & Security (9 Pillars)</button>
+    <button data-tab="tab5" class="tab-btn px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap text-gray-600 hover:bg-gray-100 transition">Access Control</button>
   </nav>
 </header>
 
@@ -330,6 +331,24 @@
         </div>
       </div>
     </section>
+
+    <section id="tab5View" class="hidden space-y-6">
+      <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-base font-bold text-gray-900">Role-Wise Access Control</h3>
+            <p class="text-xs text-gray-500">Admin / Ops Lead always retains full access. Select a role to grant or revoke tabs and actions.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <select id="rbacRoleSelect" class="bg-gray-50 border border-gray-300 rounded-xl px-3 py-2 text-xs font-semibold"></select>
+            <button id="resetRbacBtn" type="button" class="px-3 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold transition">Reset Defaults</button>
+            <button id="saveRbacBtn" type="button" class="px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold transition">Save Access</button>
+          </div>
+        </div>
+
+        <div id="rbacMatrixContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2"></div>
+      </div>
+    </section>
   </div>
 </main>
 
@@ -337,13 +356,52 @@
 const SHEETS_API_URL = 'https://script.google.com/macros/s/AKfycbw9ugQccVjZrZqLjd_pRFm1oUzB47TwK_vS7GNxbU_VzrepIQcLfOgOoiSxAggzWxxKLQ/exec';
 const QUEUE_KEY = 'hl_sheets_queue_v1';
 const EMP_CACHE_KEY = 'hl_employees_cache_v1';
+const RBAC_KEY = 'hl_role_permissions_v1';
 const PIN_SALT = 'HL_ATTENDANCE_V2_SALT';
+
+const ROLES = [
+  'Admin / Ops Lead',
+  'Store manager',
+  'Assistant store manager',
+  'Incharge',
+  'Audit squad',
+  'Picker',
+  'Stacker',
+  'QC',
+  'Employee'
+];
+
+const PERMISSION_DEFS = [
+  { key: 'tab1', label: 'My Attendance & Check-In Tab' },
+  { key: 'tab2', label: 'Roster & Photo Upload Tab' },
+  { key: 'tab3', label: 'Attendance Ledger & CSV Tab' },
+  { key: 'tab4', label: 'System & Security Tab' },
+  { key: 'tab5', label: 'Access Control Tab' },
+  { key: 'editEmployee', label: 'Add / Edit Employees & PINs' },
+  { key: 'deleteEmployee', label: 'Delete Employees' },
+  { key: 'manageStores', label: 'Add / Delete Store Geofences' },
+  { key: 'exportCsv', label: 'Export CSV Reports' },
+  { key: 'rollback', label: 'Save Snapshot & Rollback State' }
+];
+
+const DEFAULT_RBAC = {
+  'Admin / Ops Lead': { tab1: true, tab2: true, tab3: true, tab4: true, tab5: true, editEmployee: true, deleteEmployee: true, manageStores: true, exportCsv: true, rollback: true },
+  'Store manager': { tab1: true, tab2: true, tab3: true, tab4: false, tab5: false, editEmployee: true, deleteEmployee: false, manageStores: false, exportCsv: true, rollback: false },
+  'Assistant store manager': { tab1: true, tab2: true, tab3: true, tab4: false, tab5: false, editEmployee: false, deleteEmployee: false, manageStores: false, exportCsv: true, rollback: false },
+  'Incharge': { tab1: true, tab2: false, tab3: true, tab4: false, tab5: false, editEmployee: false, deleteEmployee: false, manageStores: false, exportCsv: false, rollback: false },
+  'Audit squad': { tab1: true, tab2: false, tab3: true, tab4: false, tab5: false, editEmployee: false, deleteEmployee: false, manageStores: false, exportCsv: true, rollback: false },
+  'Picker': { tab1: true, tab2: false, tab3: false, tab4: false, tab5: false, editEmployee: false, deleteEmployee: false, manageStores: false, exportCsv: false, rollback: false },
+  'Stacker': { tab1: true, tab2: false, tab3: false, tab4: false, tab5: false, editEmployee: false, deleteEmployee: false, manageStores: false, exportCsv: false, rollback: false },
+  'QC': { tab1: true, tab2: false, tab3: false, tab4: false, tab5: false, editEmployee: false, deleteEmployee: false, manageStores: false, exportCsv: false, rollback: false },
+  'Employee': { tab1: true, tab2: false, tab3: false, tab4: false, tab5: false, editEmployee: false, deleteEmployee: false, manageStores: false, exportCsv: false, rollback: false }
+};
 
 const EXTRA_SCHEMA = {
   Employees: ['id', 'name', 'mobile', 'storeCode', 'role', 'wo', 'pin', 'photo'],
   Stores: ['id', 'code', 'coords', 'radius'],
   Attendance: ['date', 'empId', 'empName', 'storeCode', 'status', 'checkInTime', 'checkOutTime', 'workingSeconds', 'gpsDistanceM', 'photoUrl'],
-  AuditLogs: ['timestamp', 'type', 'message', 'actorId']
+  AuditLogs: ['timestamp', 'type', 'message', 'actorId'],
+  RolePermissions: ['role', 'permissionsJson', 'updatedAt', 'actorId']
 };
 
 function escapeHtml(str) {
@@ -365,19 +423,51 @@ async function hashPinSha256(pin, employeeId = '') {
   return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
-function saveEmployeesCache(employees) {
+function cloneRbac() {
+  return JSON.parse(JSON.stringify(DEFAULT_RBAC));
+}
+
+function loadRbac() {
   try {
-    localStorage.setItem(EMP_CACHE_KEY, JSON.stringify(employees));
-  } catch {}
+    const raw = JSON.parse(localStorage.getItem(RBAC_KEY) || 'null');
+    const base = cloneRbac();
+    if (!raw || typeof raw !== 'object') return base;
+    ROLES.forEach(role => {
+      if (raw[role]) base[role] = Object.assign({}, base[role], raw[role]);
+    });
+    base['Admin / Ops Lead'] = Object.assign({}, DEFAULT_RBAC['Admin / Ops Lead']);
+    return base;
+  } catch {
+    return cloneRbac();
+  }
+}
+
+function saveRbac(rbac) {
+  rbac['Admin / Ops Lead'] = Object.assign({}, DEFAULT_RBAC['Admin / Ops Lead']);
+  localStorage.setItem(RBAC_KEY, JSON.stringify(rbac));
+}
+
+function isAdminUser(user = state.currentUser) {
+  if (!user) return false;
+  return normalizeId(user.id) === 'sam-admin' || String(user.role || '').toLowerCase().includes('admin');
+}
+
+function can(permissionKey) {
+  if (!state.currentUser) return false;
+  if (isAdminUser(state.currentUser)) return true;
+  const rolePerms = state.rbac[state.currentUser.role] || DEFAULT_RBAC['Employee'];
+  return Boolean(rolePerms[permissionKey]);
+}
+
+function saveEmployeesCache(employees) {
+  try { localStorage.setItem(EMP_CACHE_KEY, JSON.stringify(employees)); } catch {}
 }
 
 function loadEmployeesCache() {
   try {
     const parsed = JSON.parse(localStorage.getItem(EMP_CACHE_KEY) || 'null');
     return Array.isArray(parsed) ? parsed : null;
-  } catch {
-    return null;
-  }
+  } catch { return null; }
 }
 
 function updateSyncBadge(text, tone = 'neutral') {
@@ -395,9 +485,7 @@ const SheetsSync = {
   getQueue() {
     try { return JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]'); } catch { return []; }
   },
-  saveQueue(q) {
-    localStorage.setItem(QUEUE_KEY, JSON.stringify(q));
-  },
+  saveQueue(q) { localStorage.setItem(QUEUE_KEY, JSON.stringify(q)); },
   async send(payload) {
     const body = JSON.stringify(Object.assign({ extraSchema: EXTRA_SCHEMA }, payload));
     try {
@@ -448,6 +536,7 @@ const SheetsSync = {
 let state = {
   currentUser: null, lastGpsDistanceM: null, checkInDate: '', checkInTime: '',
   workingSeconds: 0, timerInterval: null,
+  rbac: loadRbac(),
   storeCoords: { lat: 12.971599, lng: 77.594566, radius: 200 },
   employees: [
     { id: 'Sam-admin', name: 'Samuel James', mobile: '', role: 'Admin / Ops Lead', storeCode: 'TBT5', wo: 'Sun', pin: 'Saml@007', photo: '' },
@@ -469,9 +558,7 @@ let state = {
 };
 
 const cachedEmployees = loadEmployeesCache();
-if (cachedEmployees && cachedEmployees.length) {
-  state.employees = cachedEmployees;
-}
+if (cachedEmployees && cachedEmployees.length) state.employees = cachedEmployees;
 
 (async function hydrateFromSheets() {
   const data = await SheetsSync.bootstrap();
@@ -509,6 +596,83 @@ if (cachedEmployees && cachedEmployees.length) {
   }
 })();
 
+function applyRoleAccessUI() {
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    const tabKey = btn.dataset.tab;
+    btn.classList.toggle('hidden', !can(tabKey));
+  });
+  const empForm = document.getElementById('empForm');
+  if (empForm) {
+    const allowed = can('editEmployee');
+    empForm.querySelectorAll('input, select, button[type="submit"]').forEach(el => { el.disabled = !allowed; });
+    empForm.classList.toggle('opacity-60', !allowed);
+  }
+  const storeForm = document.getElementById('storeForm');
+  if (storeForm) {
+    const allowed = can('manageStores');
+    storeForm.querySelectorAll('input, button[type="submit"]').forEach(el => { el.disabled = !allowed; });
+    storeForm.classList.toggle('opacity-60', !allowed);
+  }
+  const exportBtn = document.getElementById('exportCsvBtn');
+  if (exportBtn) exportBtn.classList.toggle('hidden', !can('exportCsv'));
+  const snapBtn = document.getElementById('saveSnapshotBtn');
+  const rollBtn = document.getElementById('rollbackBtn');
+  if (snapBtn) snapBtn.classList.toggle('hidden', !can('rollback'));
+  if (rollBtn) rollBtn.classList.toggle('hidden', !can('rollback'));
+}
+
+function initRbacUI() {
+  const select = document.getElementById('rbacRoleSelect');
+  if (!select) return;
+  const configurableRoles = ROLES.filter(r => r !== 'Admin / Ops Lead');
+  select.innerHTML = configurableRoles.map(r => `<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`).join('');
+  renderRbacMatrix();
+}
+
+function renderRbacMatrix() {
+  const select = document.getElementById('rbacRoleSelect');
+  const container = document.getElementById('rbacMatrixContainer');
+  if (!select || !container) return;
+  const role = select.value || 'Store manager';
+  const perms = state.rbac[role] || DEFAULT_RBAC['Employee'];
+  container.innerHTML = PERMISSION_DEFS.map(def => `
+    <label class="flex items-center justify-between p-3 bg-gray-50 border border-gray-200 rounded-xl text-xs cursor-pointer">
+      <span class="font-semibold text-gray-800">${escapeHtml(def.label)}</span>
+      <input type="checkbox" data-perm="${escapeHtml(def.key)}" ${perms[def.key] ? 'checked' : ''} class="w-4 h-4 rounded border-gray-300 text-orange-600 focus:ring-orange-500" />
+    </label>
+  `).join('');
+}
+
+document.getElementById('rbacRoleSelect').addEventListener('change', renderRbacMatrix);
+
+document.getElementById('resetRbacBtn').addEventListener('click', async () => {
+  if (!can('tab5')) return alert('Access denied.');
+  const role = document.getElementById('rbacRoleSelect').value;
+  state.rbac[role] = Object.assign({}, DEFAULT_RBAC[role]);
+  saveRbac(state.rbac);
+  renderRbacMatrix();
+  applyRoleAccessUI();
+  renderRoster();
+  logAudit('INFO', `Reset RBAC defaults for role: ${role}`);
+  await SheetsSync.send({ action: 'upsertRolePermission', role, permissions: state.rbac[role], actorId: state.currentUser?.id || '' });
+});
+
+document.getElementById('saveRbacBtn').addEventListener('click', async () => {
+  if (!can('tab5')) return alert('Access denied.');
+  const role = document.getElementById('rbacRoleSelect').value;
+  const nextPerms = {};
+  document.querySelectorAll('#rbacMatrixContainer input[type="checkbox"]').forEach(cb => {
+    nextPerms[cb.dataset.perm] = cb.checked;
+  });
+  state.rbac[role] = nextPerms;
+  saveRbac(state.rbac);
+  applyRoleAccessUI();
+  renderRoster();
+  logAudit('INFO', `Updated RBAC permissions for role: ${role}`);
+  await SheetsSync.send({ action: 'upsertRolePermission', role, permissions: nextPerms, actorId: state.currentUser?.id || '' });
+  alert(`Access updated for ${role}.`);
+});
+
 document.getElementById('clearCacheBtn').addEventListener('click', () => {
   localStorage.removeItem(EMP_CACHE_KEY);
   localStorage.removeItem(QUEUE_KEY);
@@ -518,12 +682,14 @@ document.getElementById('clearCacheBtn').addEventListener('click', () => {
 
 document.querySelectorAll('.tab-btn').forEach(btn => {
   btn.addEventListener('click', () => {
+    const tabKey = btn.dataset.tab;
+    if (!can(tabKey)) return alert('You do not have access to this section.');
     document.querySelectorAll('.tab-btn').forEach(b => {
       b.classList.remove('active-tab', 'bg-orange-600', 'text-white'); b.classList.add('text-gray-600');
     });
     btn.classList.add('active-tab', 'bg-orange-600', 'text-white'); btn.classList.remove('text-gray-600');
     document.querySelectorAll('#dashboardView > section').forEach(sec => sec.classList.add('hidden'));
-    document.getElementById(btn.dataset.tab + 'View').classList.remove('hidden');
+    document.getElementById(tabKey + 'View').classList.remove('hidden');
   });
 });
 
@@ -555,6 +721,8 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
   document.getElementById('dashboardView').classList.remove('hidden');
   document.getElementById('logoutBtn').classList.remove('hidden');
   document.getElementById('welcomeHeading').textContent = `Hi, ${user.name} 👋`;
+  initRbacUI();
+  applyRoleAccessUI();
   generateCaptcha(); updateRefPhotoUI(); renderRoster(); renderStores(); renderLedger();
   await SheetsSync.send({ action: 'auditLog', type: 'INFO', message: `User logged in: ${user.name} (${user.id})`, actorId: user.id });
 });
@@ -702,6 +870,7 @@ document.getElementById('empPhotoInput').addEventListener('change', function(e) 
 
 document.getElementById('empForm').addEventListener('submit', async (e) => {
   e.preventDefault();
+  if (!can('editEmployee')) return alert('Access denied.');
   const editKey = normalizeId(document.getElementById('editEmpId').value);
   const id = document.getElementById('empLoginId').value.trim();
   const name = document.getElementById('empName').value.trim();
@@ -717,8 +886,7 @@ document.getElementById('empForm').addEventListener('submit', async (e) => {
   const existing = existingIdx >= 0 ? state.employees[existingIdx] : null;
   const canonicalId = existing?.id || id;
 
-  let pinHash;
-  let pinChanged = false;
+  let pinHash, pinChanged = false;
   if (rawPin) {
     pinHash = isHexSha256(rawPin) ? rawPin.toLowerCase() : await hashPinSha256(rawPin, canonicalId);
     pinChanged = true;
@@ -729,12 +897,7 @@ document.getElementById('empForm').addEventListener('submit', async (e) => {
   }
 
   const emp = {
-    id: canonicalId,
-    name,
-    mobile,
-    role,
-    storeCode,
-    wo,
+    id: canonicalId, name, mobile, role, storeCode, wo,
     pin: pinHash,
     photo: pendingCompressedPhoto || (existing ? existing.photo : ''),
     _pinUpdatedAt: pinChanged ? Date.now() : (existing?._pinUpdatedAt || 0)
@@ -761,6 +924,7 @@ document.getElementById('empForm').addEventListener('submit', async (e) => {
 });
 
 window.editEmp = function(id) {
+  if (!can('editEmployee')) return alert('Access denied.');
   const emp = state.employees.find(e => normalizeId(e.id) === normalizeId(id));
   if (!emp) return;
   pendingCompressedPhoto = '';
@@ -779,6 +943,7 @@ window.editEmp = function(id) {
 
 document.getElementById('storeForm').addEventListener('submit', async (e) => {
   e.preventDefault();
+  if (!can('manageStores')) return alert('Access denied.');
   const store = {
     id: 's_' + Date.now(),
     code: document.getElementById('storeCodeInput').value.trim(),
@@ -794,8 +959,12 @@ document.getElementById('storeForm').addEventListener('submit', async (e) => {
 function renderRoster() {
   const tbody = document.getElementById('rosterTableBody'); tbody.innerHTML = '';
   document.getElementById('rosterCountBadge').textContent = `${state.employees.length} Members`;
+  const allowEdit = can('editEmployee');
+  const allowDelete = can('deleteEmployee');
   state.employees.forEach(emp => {
     const avatar = emp.photo ? `<img src="${escapeHtml(emp.photo)}" class="w-8 h-8 rounded-full object-cover" />` : `<div class="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center font-bold text-xs">N/A</div>`;
+    const editBtn = allowEdit ? `<button type="button" class="text-orange-600 hover:underline mr-2" onclick="editEmp('${escapeHtml(emp.id)}')">Edit</button>` : '';
+    const delBtn = allowDelete ? `<button type="button" class="text-red-600 hover:underline" onclick="removeEmp('${escapeHtml(emp.id)}')">Delete</button>` : '';
     tbody.innerHTML += `<tr>
       <td class="py-2.5 px-3">${avatar}</td>
       <td class="py-2.5 px-3 font-semibold">${escapeHtml(emp.id)}</td>
@@ -803,15 +972,13 @@ function renderRoster() {
       <td class="py-2.5 px-3"><span class="px-2 py-0.5 bg-orange-50 text-orange-700 rounded-lg text-[10px] font-bold">${escapeHtml(emp.storeCode)}</span></td>
       <td class="py-2.5 px-3">${escapeHtml(emp.role)}</td>
       <td class="py-2.5 px-3">${escapeHtml(emp.wo)}</td>
-      <td class="py-2.5 px-3 text-right">
-        <button type="button" class="text-orange-600 hover:underline mr-2" onclick="editEmp('${escapeHtml(emp.id)}')">Edit</button>
-        <button type="button" class="text-red-600 hover:underline" onclick="removeEmp('${escapeHtml(emp.id)}')">Delete</button>
-      </td>
+      <td class="py-2.5 px-3 text-right">${editBtn}${delBtn || '<span class="text-gray-300">-</span>'}</td>
     </tr>`;
   });
 }
 
 window.removeEmp = async function(id) {
+  if (!can('deleteEmployee')) return alert('Access denied.');
   state.employees = state.employees.filter(e => normalizeId(e.id) !== normalizeId(id));
   saveEmployeesCache(state.employees);
   renderRoster(); renderLedger();
@@ -821,14 +988,20 @@ window.removeEmp = async function(id) {
 
 function renderStores() {
   const container = document.getElementById('storesList'); container.innerHTML = '';
+  const allowStores = can('manageStores');
   state.stores.forEach(st => {
+    const delBtn = allowStores ? `<button type="button" class="text-red-500 hover:underline font-bold" onclick="removeStore('${escapeHtml(st.id)}')">Delete</button>` : '';
     container.innerHTML += `<div class="flex items-center justify-between p-2.5 bg-gray-50 rounded-xl text-xs">
       <div><span class="font-bold text-orange-600">${escapeHtml(st.code)}</span> • <span class="text-gray-500">${escapeHtml(st.radius)}m</span></div>
-      <button type="button" class="text-red-500 hover:underline font-bold" onclick="removeStore('${escapeHtml(st.id)}')">Delete</button>
+      ${delBtn}
     </div>`;
   });
 }
-window.removeStore = id => { state.stores = state.stores.filter(s => s.id !== id); renderStores(); };
+window.removeStore = id => {
+  if (!can('manageStores')) return alert('Access denied.');
+  state.stores = state.stores.filter(s => s.id !== id);
+  renderStores();
+};
 
 function renderLedger() {
   const tbody = document.getElementById('ledgerTableBody'); tbody.innerHTML = '';
@@ -847,6 +1020,7 @@ function renderLedger() {
 }
 
 document.getElementById('exportCsvBtn').addEventListener('click', () => {
+  if (!can('exportCsv')) return alert('Access denied.');
   let csv = 'Login ID,Name,Status,Check-in,Hours,Present,Absent,WO,Attendance %\n';
   state.employees.forEach(emp => { csv += `${emp.id},${emp.name},Not Marked,-,00:00:00,0,0,${emp.wo},100%\n`; });
   const a = document.createElement('a');
@@ -861,11 +1035,13 @@ document.getElementById('runTestsBtn').addEventListener('click', () => {
 });
 
 document.getElementById('saveSnapshotBtn').addEventListener('click', () => {
+  if (!can('rollback')) return alert('Access denied.');
   localStorage.setItem('attendance_snapshot', JSON.stringify(state));
   alert('System snapshot saved');
 });
 
 document.getElementById('rollbackBtn').addEventListener('click', () => {
+  if (!can('rollback')) return alert('Access denied.');
   const snap = localStorage.getItem('attendance_snapshot');
   if (!snap) return alert('No snapshot found');
   const parsed = JSON.parse(snap);
