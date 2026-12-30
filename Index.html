@@ -1212,5 +1212,194 @@
       box.scrollTop = box.scrollHeight;
     }
   </script>
+<!-- HL add-on: paste this whole block just above </body>, AFTER your main <script> -->
+<script>
+(() => {
+  const OT_LIMIT = 9 * 3600;
+  const OT_KEY = 'hl_ot_approvals_v1', STORE_KEY = 'hl_stores_v1', SHIFT_KEY = 'hl_open_shifts_v1';
+  const $ = id => document.getElementById(id);
+  const read = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
+  const write = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+  const code = v => String(v || '').trim().toUpperCase();
+  const roleOf = u => String(u?.role || '').trim().toLowerCase();
+  const isCeo = (u = state.currentUser) => roleOf(u) === 'ceo';
+  const isManager = () => roleOf(state.currentUser) === 'store manager';
+  // Runs before the original handlers; returning false blocks them
+  const before = (type, id, fn) => document.addEventListener(type, e => {
+    if (e.target.id === id && fn(e) === false) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
+
+  /* CEO role: own attendance, ledger and export only */
+  $('empRole').add(new Option('CEO', 'CEO'));
+  const baseCan = can;
+  can = key => isCeo() ? ['tab1', 'tab3', 'exportCsv'].includes(key) : baseCan(key);
+  before('submit', 'empForm', () => {
+    const id = normalizeId($('empLoginId').value);
+    const target = state.employees.find(e => normalizeId(e.id) === id || normalizeId(e.id) === normalizeId($('editEmpId').value));
+    if (($('empRole').value === 'CEO' || isCeo(target)) && !isAdminUser()) { alert('Only Admin can manage CEO accounts.'); return false; }
+  });
+
+  /* Admin view: no check-in / check-out */
+  const baseApply = applyRoleAccessUI;
+  applyRoleAccessUI = () => {
+    baseApply();
+    $('checkInBtn').parentElement.classList.toggle('hidden', isAdminUser());
+  };
+
+  /* Store geofences: validate, update by code, keep after reload, show coordinates */
+  const baseStores = renderStores;
+  renderStores = () => {
+    Object.values(read(STORE_KEY)).forEach(s => {
+      const i = state.stores.findIndex(x => code(x.code) === code(s.code));
+      if (i >= 0) state.stores[i] = s; else state.stores.push(s);
+    });
+    baseStores();
+    [...$('storesList').children].forEach((row, i) => {
+      row.firstElementChild.append(` • ${state.stores[i].coords}`);
+    });
+  };
+  before('submit', 'storeForm', e => {
+    if (!can('addStores')) { alert('Access denied.'); return false; }
+    const c = code($('storeCodeInput').value);
+    const parts = $('storeCoordsInput').value.split(',').map(p => p.trim());
+    const [lat, lng] = parts.map(Number);
+    const radius = Number($('storeRadiusInput').value);
+    if (!c || parts.length !== 2 || parts.includes('') || !(Math.abs(lat) <= 90) || !(Math.abs(lng) <= 180) || !(radius > 0)) {
+      alert('Enter a store code, coordinates as "12.971599, 77.594566" and a radius.');
+      return false;
+    }
+    const old = state.stores.find(s => code(s.code) === c);
+    const store = { id: old?.id || 's_' + Date.now(), code: c, coords: `${lat}, ${lng}`, radius };
+    write(STORE_KEY, { ...read(STORE_KEY), [c]: store });
+    renderStores();
+    e.target.reset();
+    logAudit('INFO', `Store saved: ${c}`);
+    SheetsSync.send({ action: 'upsertStore', store, actorId: state.currentUser.id });
+    return false;
+  });
+  const baseRemove = window.removeStore;
+  window.removeStore = id => {
+    if (!isAdminUser()) return baseRemove(id);
+    const saved = read(STORE_KEY);
+    Object.keys(saved).forEach(k => { if (saved[k].id === id) delete saved[k]; });
+    write(STORE_KEY, saved);
+    return baseRemove(id);
+  };
+  // GPS check now uses the employee's assigned store
+  before('click', 'verifyGpsBtn', () => {
+    const s = state.stores.find(x => code(x.code) === code(state.currentUser?.storeCode));
+    if (!s) { alert('No location is set for your store.'); return false; }
+    const [lat, lng] = s.coords.split(',').map(Number);
+    state.storeCoords = { lat, lng, radius: Number(s.radius) };
+  });
+
+  /* Accurate hours: use the clock, not a timer that pauses in the background */
+  $('checkInBtn').addEventListener('click', () => {
+    if (!$('checkInBtn').disabled || !state.currentUser) return;
+    write(SHIFT_KEY, { ...read(SHIFT_KEY), [state.currentUser.id]: { date: state.checkInDate, time: state.checkInTime, start: Date.now() } });
+  });
+  before('click', 'checkOutBtn', () => {
+    const shifts = read(SHIFT_KEY), s = shifts[state.currentUser?.id];
+    if (!s) { alert('No open check-in found.'); return false; }
+    state.checkInDate = s.date;
+    state.checkInTime = s.time;
+    state.workingSeconds = Math.floor((Date.now() - s.start) / 1000);
+    delete shifts[state.currentUser.id];
+    write(SHIFT_KEY, shifts);
+  });
+  before('click', 'logoutBtn', () => { $('checkInBtn').disabled = false; });
+
+  /* Ledger: store filter and overtime approval */
+  const filter = document.createElement('select');
+  filter.className = 'bg-gray-50 border border-gray-300 rounded-xl px-3 py-1.5 text-xs font-semibold';
+  $('ledgerMonthInput').before(filter);
+  const otLine = document.createElement('p');
+  otLine.className = 'text-xs font-bold text-orange-700';
+  $('ledgerTableBody').closest('div').before(otLine);
+  $('ledgerTableBody').closest('table').querySelector('thead').innerHTML =
+    '<tr>' + ['Employee', 'Date', 'Status', 'Login', 'Logout', 'Hours', 'OT'].map(h => `<th class="py-2.5 px-3">${h}</th>`).join('') + '</tr>';
+
+  const seesAll = () => isAdminUser() || isCeo();
+  function ledgerData() {
+    const me = state.currentUser;
+    const month = $('ledgerMonthInput').value || new Date().toISOString().slice(0, 7);
+    let users = [me];
+    if (seesAll() || (isManager() && filter.value !== 'ME')) {
+      const store = isManager() ? code(me.storeCode) : filter.value;
+      users = state.employees.filter(u => store === 'ALL' || code(u.storeCode) === store);
+    }
+    const approvals = read(OT_KEY), rows = [];
+    const total = { present: 0, absent: 0, wo: 0, leave: 0, ot: 0 };
+    users.forEach(u => {
+      const data = getUserMonthRows(u, month);
+      Object.keys(data.counts).forEach(k => total[k] += data.counts[k]);
+      data.rows.forEach(r => {
+        const ot = Math.max(0, r.workingSeconds - OT_LIMIT);
+        const ok = approvals[`${u.id}|${r.date}`];
+        if (ok) total.ot += ok.seconds;
+        if (users.length === 1 || r.status !== 'Upcoming') rows.push({ ...r, user: u, ot, ok });
+      });
+    });
+    rows.sort((a, b) => b.date.localeCompare(a.date));
+    return { month, rows, total };
+  }
+  const canApprove = u => u.id !== state.currentUser.id &&
+    (isAdminUser() || (isManager() && code(u.storeCode) === code(state.currentUser.storeCode)));
+
+  renderLedger = () => {
+    const me = state.currentUser;
+    if (!me) return;
+    if (!$('ledgerMonthInput').value) $('ledgerMonthInput').value = new Date().toISOString().slice(0, 7);
+    const chosen = filter.value;
+    const options = seesAll()
+      ? [['ALL', 'All stores'], ...[...new Set([...state.stores, ...state.employees].map(x => code(x.code || x.storeCode)).filter(Boolean))].map(c => [c, c])]
+      : [['TEAM', 'My store'], ['ME', 'Only me']];
+    filter.replaceChildren(...options.map(([v, t]) => new Option(t, v)));
+    if (options.some(o => o[0] === chosen)) filter.value = chosen;
+    filter.classList.toggle('hidden', !seesAll() && !isManager());
+    const { rows, total } = ledgerData();
+    $('ledgerSubtitle').textContent = seesAll() || isManager() ? 'Store attendance' : `${me.name} (${me.id})`;
+    $('ledgerPresentCount').textContent = total.present;
+    $('ledgerAbsentCount').textContent = total.absent;
+    $('ledgerWoCount').textContent = total.wo;
+    $('ledgerLeaveCount').textContent = total.leave;
+    otLine.textContent = `Approved OT: ${formatDurationHms(total.ot)}`;
+    $('ledgerTableBody').innerHTML = rows.map(r => {
+      let ot = '-';
+      if (r.ok) ot = `${formatDurationHms(r.ok.seconds)} ✓`;
+      else if (r.ot) ot = `${formatDurationHms(r.ot)} ` + (r.logoutTime !== '-' && canApprove(r.user)
+        ? `<button type="button" class="text-green-700 font-bold underline" data-id="${escapeHtml(r.user.id)}" data-date="${r.date}" data-sec="${r.ot}">Approve</button>`
+        : '(pending)');
+      return '<tr>' + [escapeHtml(r.user.name), r.date, escapeHtml(r.status), escapeHtml(r.loginTime), escapeHtml(r.logoutTime), formatDurationHms(r.workingSeconds), ot]
+        .map(v => `<td class="py-2.5 px-3 whitespace-nowrap">${v}</td>`).join('') + '</tr>';
+    }).join('');
+  };
+  filter.addEventListener('change', () => renderLedger());
+  $('ledgerMonthInput').addEventListener('change', () => renderLedger());
+  $('ledgerTableBody').addEventListener('click', e => {
+    const { id, date, sec } = e.target.dataset;
+    const u = state.employees.find(x => x.id === id);
+    if (!u || !canApprove(u)) return;
+    const approval = { seconds: Number(sec), by: state.currentUser.id, at: new Date().toISOString() };
+    write(OT_KEY, { ...read(OT_KEY), [`${id}|${date}`]: approval });
+    logAudit('INFO', `OT approved: ${id} ${date}`);
+    SheetsSync.send({ action: 'approveOT', empId: id, date, ...approval });
+    renderLedger();
+  });
+  before('click', 'exportCsvBtn', () => {
+    if (!can('exportCsv')) { alert('Access denied.'); return false; }
+    const { month, rows } = ledgerData();
+    const q = v => `"${String(v).replace(/^[=+\-@](?=.)/, "'$&").replace(/"/g, '""')}"`;
+    const lines = [['Date', 'Employee ID', 'Name', 'Store', 'Status', 'Login', 'Logout', 'Hours', 'Raw OT', 'Approved OT'],
+      ...rows.map(r => [r.date, r.user.id, r.user.name, r.user.storeCode, r.status, r.loginTime, r.logoutTime,
+        formatDurationHms(r.workingSeconds), formatDurationHms(r.ot), formatDurationHms(r.ok?.seconds || 0)])];
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([lines.map(l => l.map(q).join(',')).join('\n')], { type: 'text/csv' }));
+    a.download = `attendance_${month}.csv`;
+    a.click();
+    return false;
+  });
+})();
+</script>
 </body>
 </html>
