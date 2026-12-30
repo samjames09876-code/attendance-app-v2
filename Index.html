@@ -1401,5 +1401,124 @@
   });
 })();
 </script>
+<!-- HL admin panel: live hours, manual override, all logs, password reset -->
+<script>
+(() => {
+  const KEY = 'hl_manual_v1';
+  const $ = id => document.getElementById(id);
+  const read = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
+  const today = () => new Date().toISOString().slice(0, 10);
+  const box = (title, body) => `<div class="bg-white border border-gray-200 rounded-2xl p-4 shadow-sm space-y-3"><h3 class="text-sm font-bold text-gray-900">${title}</h3>${body}</div>`;
+  const field = 'bg-gray-50 border border-gray-300 rounded-xl px-3 py-2 text-xs w-full';
+  const btn = 'w-full py-2.5 rounded-xl bg-orange-600 text-white text-xs font-bold';
+  const panel = document.createElement('div');
+  panel.className = 'space-y-5 hidden';
+  panel.innerHTML =
+    box('Live Login Hours (Today)', '<button type="button" id="hlRefresh" class="text-xs font-bold text-orange-600 underline">Refresh</button><div id="hlLive" class="overflow-x-auto"></div>') +
+    box('Manual Admin Override', `<form id="hlManual" class="grid grid-cols-2 gap-2">
+      <select id="hlEmp" class="${field}" required></select><input id="hlDate" type="date" class="${field}" required>
+      <label class="text-xs">Login<input id="hlIn" type="time" class="${field}"></label><label class="text-xs">Logout<input id="hlOut" type="time" class="${field}"></label>
+      <select id="hlStatus" class="${field} col-span-2"><option>Present</option><option>Absent</option><option>Leave</option><option>Week Off</option></select>
+      <button class="${btn} col-span-2">Save Attendance</button></form>`) +
+    box('All Employee Attendance Logs', '<div id="hlLogs" class="overflow-auto max-h-80"></div>') +
+    box('Password Reset', `<form id="hlReset" class="space-y-2"><select id="hlResetEmp" class="${field}" required></select>
+      <input id="hlPin" type="text" minlength="4" required placeholder="New password (min 4)" class="${field}"><button class="${btn}">Reset Password</button></form>`);
+  $('tab1View').append(panel);
+
+  const applyManual = () => Object.values(read(KEY)).forEach(m => {
+    const i = state.attendanceLogs.findIndex(r => r.date === m.date && normalizeId(r.empId) === normalizeId(m.empId));
+    if (i >= 0) state.attendanceLogs[i] = m; else state.attendanceLogs.push(m);
+  });
+  const baseRows = getUserMonthRows;
+  getUserMonthRows = (u, month) => { applyManual(); return baseRows(u, month); };
+
+  const toSec = t => {
+    const m = String(t).match(/(\d+):(\d+)(?::(\d+))?\s*([ap])?/i);
+    if (!m) return null;
+    let h = Number(m[1]);
+    if (m[4]) h = h % 12 + (m[4].toLowerCase() === 'p' ? 12 : 0);
+    return h * 3600 + Number(m[2]) * 60 + Number(m[3] || 0);
+  };
+  const worked = r => {
+    if (r.checkOutTime || r.date !== today() || !r.checkInTime) return Number(r.workingSeconds || 0);
+    const d = new Date(), now = d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds();
+    return Math.max(0, now - (toSec(r.checkInTime) ?? now));
+  };
+  const table = rows => rows.length ? '<table class="w-full text-xs text-left"><tr class="font-bold">' +
+    ['Employee', 'Store', 'Date', 'Status', 'Login', 'Logout', 'Hours'].map(h => `<th class="p-2">${h}</th>`).join('') + '</tr>' +
+    rows.map(r => '<tr class="border-t">' + [r.empName, r.storeCode, r.date, r.status, r.checkInTime || '-', r.checkOutTime || '-', formatDurationHms(worked(r))]
+      .map(v => `<td class="p-2 whitespace-nowrap">${escapeHtml(v)}</td>`).join('') + '</tr>').join('') + '</table>'
+    : '<p class="text-xs text-gray-400">No records.</p>';
+
+  function renderPanel() {
+    if (!isAdminUser()) return;
+    applyManual();
+    const logs = [...state.attendanceLogs].sort((a, b) => b.date.localeCompare(a.date));
+    $('hlLive').innerHTML = table(logs.filter(r => r.date === today()));
+    $('hlLogs').innerHTML = table(logs);
+  }
+  function fillLists() {
+    const staff = state.employees.filter(e => normalizeId(e.id) !== 'sam-admin');
+    ['hlEmp', 'hlResetEmp'].forEach(id => {
+      const chosen = $(id).value;
+      $(id).replaceChildren(new Option('Select employee', ''), ...staff.map(e => new Option(`${e.name} (${e.id})`, e.id)));
+      $(id).value = chosen;
+    });
+  }
+  const baseApply = applyRoleAccessUI;
+  applyRoleAccessUI = () => {
+    baseApply();
+    panel.classList.toggle('hidden', !isAdminUser());
+    if (isAdminUser()) { fillLists(); $('hlDate').value = today(); renderPanel(); }
+  };
+  $('hlEmp').addEventListener('focus', fillLists);
+  $('hlResetEmp').addEventListener('focus', fillLists);
+  setInterval(() => { if (state.currentUser) renderPanel(); }, 30000);
+
+  $('hlRefresh').addEventListener('click', async () => {
+    const data = await SheetsSync.bootstrap();
+    const list = data?.attendance || data?.attendanceLogs;
+    if (!Array.isArray(list)) return alert('Could not refresh from Google Sheets.');
+    list.forEach(r => upsertAttendanceLog({ ...r, date: String(r.date || '').slice(0, 10) }));
+    renderPanel();
+  });
+
+  $('hlManual').addEventListener('submit', async e => {
+    e.preventDefault();
+    if (!isAdminUser()) return;
+    const u = state.employees.find(x => x.id === $('hlEmp').value);
+    const status = $('hlStatus').value, present = status === 'Present';
+    const inT = present ? $('hlIn').value : '', outT = present ? $('hlOut').value : '';
+    if (!u || (present && !inT)) return alert('Select an employee and a login time.');
+    let secs = outT ? toSec(outT) - toSec(inT) : 0;
+    if (secs < 0) secs += 86400; // night shift
+    const record = { date: $('hlDate').value, empId: u.id, empName: u.name, storeCode: u.storeCode, status, checkInTime: inT, checkOutTime: outT, workingSeconds: secs };
+    const key = `${u.id}|${record.date}`;
+    localStorage.setItem(KEY, JSON.stringify({ ...read(KEY), [key]: record }));
+    const ot = read('hl_ot_approvals_v1'); delete ot[key]; // hours changed, approve again
+    localStorage.setItem('hl_ot_approvals_v1', JSON.stringify(ot));
+    renderPanel(); renderLedger();
+    logAudit('INFO', `Manual override: ${key}`);
+    alert('Attendance saved.');
+    await SheetsSync.send({ action: 'checkIn', record });
+    if (outT) await SheetsSync.send({ action: 'checkOut', date: record.date, empId: u.id, checkOutTime: outT, workingSeconds: secs });
+  });
+
+  $('hlReset').addEventListener('submit', async e => {
+    e.preventDefault();
+    if (!isAdminUser()) return;
+    const u = state.employees.find(x => x.id === $('hlResetEmp').value);
+    const pin = $('hlPin').value.trim();
+    if (!u || pin.length < 4) return alert('Select an employee and enter at least 4 characters.');
+    u.pin = await hashPinSha256(pin, u.id);
+    u._pinUpdatedAt = Date.now();
+    saveEmployeesCache(state.employees);
+    e.target.reset();
+    logAudit('INFO', `Password reset: ${u.id}`);
+    alert(`Password reset for ${u.name}.`);
+    await SheetsSync.send({ action: 'upsertEmployee', employee: u, actorId: state.currentUser.id });
+  });
+})();
+</script>
 </body>
 </html>
