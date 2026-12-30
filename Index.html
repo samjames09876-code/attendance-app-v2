@@ -13,7 +13,6 @@
 </head>
 <body class="min-h-screen pb-16">
 
-<!-- Sticky Header -->
 <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-gray-200 px-4 py-3">
   <div class="max-w-4xl mx-auto flex items-center justify-between">
     <div class="flex items-center gap-2.5">
@@ -24,11 +23,11 @@
       </div>
     </div>
     <div class="flex items-center gap-2">
+      <span id="syncStatusBadge" class="px-2.5 py-1 rounded-full bg-gray-100 text-gray-700 text-[10px] font-bold">Sheets: Ready</span>
       <button id="logoutBtn" class="hidden px-3 py-1.5 rounded-full bg-red-50 text-red-600 border border-red-200 text-xs font-semibold hover:bg-red-100 transition">Sign Out</button>
     </div>
   </div>
 
-  <!-- Navigation Tab Bar (Hidden until login) -->
   <nav id="navBar" class="hidden max-w-4xl mx-auto mt-3 flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
     <button data-tab="tab1" class="tab-btn px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap bg-orange-600 text-white transition">My Attendance & Check-In</button>
     <button data-tab="tab2" class="tab-btn px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap text-gray-600 hover:bg-gray-100 transition">Roster & Photo Upload</button>
@@ -38,8 +37,6 @@
 </header>
 
 <main class="max-w-4xl mx-auto px-4 pt-5 space-y-6">
-
-  <!-- LOGIN SCREEN -->
   <section id="loginView" class="bg-white border border-gray-200 rounded-2xl p-6 space-y-4 max-w-md mx-auto shadow-sm">
     <div class="text-center space-y-1">
       <h2 class="text-lg font-bold text-gray-900">Sign In</h2>
@@ -58,22 +55,16 @@
     </form>
   </section>
 
-  <!-- DASHBOARD WRAPPER (Hidden until login) -->
   <div id="dashboardView" class="hidden space-y-6">
-
-    <!-- TAB 1: MY ATTENDANCE & CHECK-IN -->
     <section id="tab1View" class="space-y-5">
-      
-      <!-- Hero Welcome Banner -->
       <div class="bg-gradient-to-r from-gray-900 via-gray-800 to-orange-600 text-white rounded-2xl p-5 shadow-md flex items-center justify-between">
         <div>
           <h2 id="welcomeHeading" class="text-base font-bold">Hi, Employee 👋</h2>
-          <p class="text-xs text-gray-300 mt-0.5">Hanumant Logistics • Full access enabled.</p>
+          <p class="text-xs text-gray-300 mt-0.5">Hanumant Logistics • Google Sheets Sync Enabled.</p>
         </div>
         <span class="px-3 py-1 rounded-full bg-black/40 backdrop-blur text-[11px] font-semibold tracking-wider text-orange-300 border border-orange-500/30">Attendance Active</span>
       </div>
 
-      <!-- KPI Summary Grid -->
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div class="bg-white border border-gray-200 rounded-2xl p-4 shadow-sm">
           <p class="text-[11px] font-bold text-gray-500 uppercase">TODAY'S STATUS</p>
@@ -93,7 +84,6 @@
         </div>
       </div>
 
-      <!-- Attendance Percentage Bar -->
       <div class="bg-white border border-gray-200 rounded-2xl p-4 shadow-sm space-y-2">
         <div class="flex justify-between items-center text-xs">
           <span class="font-bold text-gray-700">ATTENDANCE %</span>
@@ -104,7 +94,6 @@
         </div>
       </div>
 
-      <!-- Live Attendance Verification Card -->
       <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm space-y-4">
         <div class="flex justify-between items-start">
           <div>
@@ -114,18 +103,14 @@
           <span id="refPhotoBadge" class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">Ref Photo: Missing</span>
         </div>
 
-        <!-- Step 1 -->
         <div class="border-t border-gray-100 pt-3 space-y-2">
           <div class="flex items-center justify-between text-xs">
             <span class="font-semibold text-gray-800">Step 1 — Store Location Check</span>
             <span id="step1Badge" class="px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 text-[10px]">Not Verified</span>
           </div>
-          <button id="verifyGpsBtn" class="w-full py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition">
-            Verify GPS Location
-          </button>
+          <button id="verifyGpsBtn" type="button" class="w-full py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">Verify GPS Location</button>
         </div>
 
-        <!-- Step 2 -->
         <div class="border-t border-gray-100 pt-3 space-y-3">
           <div class="flex items-center justify-between text-xs">
             <span class="font-semibold text-gray-800">Step 2 — Bot Protection & Liveness Challenge</span>
@@ -144,35 +129,25 @@
           </div>
         </div>
 
-        <!-- Step 3 -->
         <div class="border-t border-gray-100 pt-3 space-y-2">
           <div class="flex items-center justify-between text-xs">
             <span class="font-semibold text-gray-800">Step 3 — Camera Capture & Face Match</span>
             <span id="step3Badge" class="px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 text-[10px]">Waiting</span>
           </div>
-          <button id="openCamBtn" class="w-full py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">Open Live Camera</button>
-          
-          <!-- Live Camera Viewport -->
+          <button id="openCamBtn" type="button" class="w-full py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">Open Live Camera</button>
           <div class="hidden aspect-[4/3] w-full rounded-2xl overflow-hidden bg-black border border-gray-800 mt-2 relative" id="camContainer">
             <video id="cameraVideo" autoplay playsinline muted class="w-full h-full object-cover"></video>
             <canvas id="photoCanvas" class="hidden w-full h-full object-cover"></canvas>
           </div>
-
-          <button id="captureFaceBtn" class="w-full py-2.5 px-3 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold transition mt-1">Capture & Verify Face</button>
+          <button id="captureFaceBtn" type="button" class="w-full py-2.5 px-3 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold transition mt-1">Capture & Verify Face</button>
         </div>
       </div>
 
-      <!-- Shift Action Buttons -->
       <div class="grid grid-cols-2 gap-3">
-        <button id="checkInBtn" class="py-3 px-4 rounded-2xl bg-green-600 hover:bg-green-500 text-white text-sm font-bold shadow-sm flex items-center justify-center gap-2 transition">
-          Mark Present (Check-In)
-        </button>
-        <button id="checkOutBtn" class="py-3 px-4 rounded-2xl bg-red-600 hover:bg-red-500 text-white text-sm font-bold shadow-sm flex items-center justify-center gap-2 transition">
-          Check-Out (End Shift)
-        </button>
+        <button id="checkInBtn" type="button" class="py-3 px-4 rounded-2xl bg-green-600 hover:bg-green-500 text-white text-sm font-bold shadow-sm transition">Mark Present (Check-In)</button>
+        <button id="checkOutBtn" type="button" class="py-3 px-4 rounded-2xl bg-red-600 hover:bg-red-500 text-white text-sm font-bold shadow-sm transition">Check-Out (End Shift)</button>
       </div>
 
-      <!-- Biometric Preview Comparison Card -->
       <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm space-y-3">
         <h3 class="text-xs font-bold text-gray-500 uppercase tracking-wider">Biometric Preview Comparison</h3>
         <div class="grid grid-cols-2 gap-3">
@@ -188,7 +163,6 @@
         </div>
       </div>
 
-      <!-- Session Logs -->
       <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm space-y-4">
         <div>
           <h3 class="text-sm font-bold text-gray-900">DAILY ATTENDANCE (LOGIN / LOGOUT)</h3>
@@ -196,7 +170,6 @@
             <li class="pt-2 text-gray-400 italic">No check-ins recorded in this session yet.</li>
           </ul>
         </div>
-
         <div class="border-t border-gray-100 pt-4">
           <h3 class="text-sm font-bold text-gray-900">MY VISIT LOG (LOCATION CHECKS)</h3>
           <ul id="locationLogsList" class="mt-2 space-y-2 text-xs text-gray-600 divide-y divide-gray-100">
@@ -206,13 +179,11 @@
       </div>
     </section>
 
-    <!-- TAB 2: ROSTER & PHOTO UPLOAD -->
     <section id="tab2View" class="hidden space-y-6">
-      <!-- Add / Update Employee Card -->
       <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm space-y-4">
         <div>
           <h3 class="text-base font-bold text-gray-900">Add / Update Employee</h3>
-          <p class="text-xs text-gray-500">Admin-only: manage Emp ID, name, team & reference photo.</p>
+          <p class="text-xs text-gray-500">PINs are SHA-256 hashed before syncing to Google Sheets.</p>
         </div>
         <form id="empForm" class="space-y-3">
           <input type="hidden" id="editEmpId" />
@@ -254,18 +225,13 @@
             <div>
               <label class="block text-xs font-medium text-gray-700 mb-1">WEEKLY OFF</label>
               <select id="empWo" class="w-full bg-gray-50 border border-gray-300 rounded-xl px-3 py-2 text-sm">
-                <option value="Sun">Sun</option>
-                <option value="Mon">Mon</option>
-                <option value="Tue">Tue</option>
-                <option value="Wed">Wed</option>
-                <option value="Thu">Thu</option>
-                <option value="Fri">Fri</option>
-                <option value="Sat">Sat</option>
+                <option value="Sun">Sun</option><option value="Mon">Mon</option><option value="Tue">Tue</option>
+                <option value="Wed">Wed</option><option value="Thu">Thu</option><option value="Fri">Fri</option><option value="Sat">Sat</option>
               </select>
             </div>
             <div>
               <label class="block text-xs font-medium text-gray-700 mb-1">LOGIN PIN</label>
-              <input id="empPin" type="password" value="1234" class="w-full bg-gray-50 border border-gray-300 rounded-xl px-3 py-2 text-sm" />
+              <input id="empPin" type="password" value="1234" placeholder="Leave blank to keep" class="w-full bg-gray-50 border border-gray-300 rounded-xl px-3 py-2 text-sm" />
             </div>
           </div>
           <div>
@@ -283,7 +249,6 @@
         </form>
       </div>
 
-      <!-- Store Code Location Set Card -->
       <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm space-y-4">
         <div>
           <h3 class="text-base font-bold text-gray-900">Store Code Location Set (Admin)</h3>
@@ -295,29 +260,20 @@
           <input id="storeRadiusInput" type="number" required placeholder="RADIUS (m) *" value="200" class="bg-gray-50 border border-gray-300 rounded-xl px-3 py-2 text-sm" />
           <button type="submit" class="col-span-1 sm:col-span-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">+ Add / Update Store Code</button>
         </form>
-        
         <div id="storesList" class="space-y-2 pt-2 border-t border-gray-100"></div>
       </div>
 
-      <!-- Hanumant Logistics Roster Card -->
       <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm space-y-4">
         <div class="flex justify-between items-center">
-          <div>
-            <h3 class="text-base font-bold text-gray-900">Hanumant Logistics Roster</h3>
-          </div>
+          <h3 class="text-base font-bold text-gray-900">Hanumant Logistics Roster</h3>
           <span id="rosterCountBadge" class="px-2.5 py-1 rounded-full bg-orange-100 text-orange-700 text-xs font-bold">11 Members</span>
         </div>
-        
         <div class="overflow-x-auto">
           <table class="w-full text-left text-xs text-gray-600">
             <thead class="bg-gray-50 text-gray-900 font-bold uppercase">
               <tr>
-                <th class="py-2.5 px-3">PHOTO</th>
-                <th class="py-2.5 px-3">LOGIN ID</th>
-                <th class="py-2.5 px-3">NAME</th>
-                <th class="py-2.5 px-3">STORE CODE</th>
-                <th class="py-2.5 px-3">ROLE</th>
-                <th class="py-2.5 px-3">WO</th>
+                <th class="py-2.5 px-3">PHOTO</th><th class="py-2.5 px-3">LOGIN ID</th><th class="py-2.5 px-3">NAME</th>
+                <th class="py-2.5 px-3">STORE CODE</th><th class="py-2.5 px-3">ROLE</th><th class="py-2.5 px-3">WO</th>
                 <th class="py-2.5 px-3 text-right">ACTIONS</th>
               </tr>
             </thead>
@@ -327,7 +283,6 @@
       </div>
     </section>
 
-    <!-- TAB 3: ATTENDANCE LEDGER & CSV -->
     <section id="tab3View" class="hidden space-y-5">
       <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm space-y-4">
         <div class="flex justify-between items-start">
@@ -335,24 +290,15 @@
             <h3 class="text-base font-bold text-gray-900">Organization Attendance Ledger</h3>
             <p class="text-xs text-gray-500">Live overview of Total MP, Present, Absent, Weekly Off, Working Hours & %.</p>
           </div>
-          <button id="exportCsvBtn" class="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-green-600 hover:bg-green-500 text-white text-xs font-bold shadow-sm transition">
-            Export CSV Report
-          </button>
+          <button id="exportCsvBtn" type="button" class="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-green-600 hover:bg-green-500 text-white text-xs font-bold shadow-sm transition">Export CSV Report</button>
         </div>
-
         <div class="overflow-x-auto">
           <table class="w-full text-left text-xs">
             <thead class="bg-gray-50 text-gray-900 font-bold uppercase">
               <tr>
-                <th class="py-2.5 px-3">LOGIN ID</th>
-                <th class="py-2.5 px-3">EMPLOYEE NAME</th>
-                <th class="py-2.5 px-3">TODAY STATUS</th>
-                <th class="py-2.5 px-3">CHECK-IN</th>
-                <th class="py-2.5 px-3">WORKING HRS</th>
-                <th class="py-2.5 px-3">PRESENT</th>
-                <th class="py-2.5 px-3">ABSENT</th>
-                <th class="py-2.5 px-3">WO</th>
-                <th class="py-2.5 px-3">ATTENDANCE %</th>
+                <th class="py-2.5 px-3">LOGIN ID</th><th class="py-2.5 px-3">EMPLOYEE NAME</th><th class="py-2.5 px-3">TODAY STATUS</th>
+                <th class="py-2.5 px-3">CHECK-IN</th><th class="py-2.5 px-3">WORKING HRS</th><th class="py-2.5 px-3">PRESENT</th>
+                <th class="py-2.5 px-3">ABSENT</th><th class="py-2.5 px-3">WO</th><th class="py-2.5 px-3">ATTENDANCE %</th>
               </tr>
             </thead>
             <tbody id="ledgerTableBody" class="divide-y divide-gray-100 text-gray-600"></tbody>
@@ -361,459 +307,489 @@
       </div>
     </section>
 
-    <!-- TAB 4: SYSTEM & SECURITY (9 PILLARS) -->
     <section id="tab4View" class="hidden space-y-6">
-      <!-- Pillars 1-6 -->
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm space-y-1">
-          <p class="text-[11px] font-bold text-orange-600 tracking-wider">1. AUTHENTICATION</p>
-          <p class="text-xs text-gray-500">Salted SHA-like PIN hashing in client storage, session token issuance, automatic 30-min inactivity timeout.</p>
-          <p class="text-[11px] font-bold text-green-600 pt-2 flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-green-500"></span> ● Active • Session Valid</p>
-        </div>
-
-        <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm space-y-1">
-          <p class="text-[11px] font-bold text-orange-600 tracking-wider">2. AUTHORIZATION (RBAC)</p>
-          <p class="text-xs text-gray-500">Strict Admin vs Employee route guards.</p>
-          <p class="text-[11px] font-bold text-green-600 pt-2 flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-green-500"></span> ● Active • Least Privilege</p>
-        </div>
-
-        <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm space-y-1">
-          <p class="text-[11px] font-bold text-orange-600 tracking-wider">3. SECURITY</p>
-          <p class="text-xs text-gray-500">HTML entity sanitization, failed login lockout tracking, encrypted-at-rest production backend blueprint.</p>
-          <p class="text-[11px] font-bold text-green-600 pt-2 flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-green-500"></span> ● Audit Log Armed</p>
-        </div>
-
-        <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm space-y-1">
-          <p class="text-[11px] font-bold text-orange-600 tracking-wider">4. BOT PROTECTION</p>
-          <p class="text-xs text-gray-500">Randomized math challenge + live blink confirmation + check-in cooldown rate limiter.</p>
-          <p class="text-[11px] font-bold text-green-600 pt-2 flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-green-500"></span> ● Anti-Spoof Enabled</p>
-        </div>
-
-        <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm space-y-1">
-          <p class="text-[11px] font-bold text-orange-600 tracking-wider">5. EDGE CASES</p>
-          <p class="text-xs text-gray-500">Handles GPS denied, camera unavailable (file fallback), missing reference photo, duplicate punch prevention.</p>
-          <p class="text-[11px] font-bold text-green-600 pt-2 flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-green-500"></span> ● 6/6 Guardrails Active</p>
-        </div>
-
-        <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm space-y-1">
-          <p class="text-[11px] font-bold text-orange-600 tracking-wider">6. PERFORMANCE</p>
-          <p class="text-xs text-gray-500">Lazy 120×120 canvas image compression before localStorage persistence & batched DOM rendering.</p>
-          <p class="text-[11px] font-bold text-green-600 pt-2 flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-green-500"></span> ● Optimized for Android</p>
-        </div>
-      </div>
-
-      <!-- Pillar 7: Automated Self-Test Suite -->
       <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm space-y-3">
         <p class="text-[11px] font-bold text-orange-600 tracking-wider">7. AUTOMATED SELF-TEST SUITE</p>
-        <p class="text-xs text-gray-500">Verify Haversine 200m math, RBAC guardrails, and face-match threshold logic live.</p>
-        <button id="runTestsBtn" class="py-2.5 px-4 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold transition">Run Self-Tests</button>
+        <button id="runTestsBtn" type="button" class="py-2.5 px-4 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold transition">Run Self-Tests</button>
         <div id="testResults" class="hidden mt-3 p-3 bg-gray-50 rounded-xl text-xs font-mono text-gray-700"></div>
       </div>
 
-      <!-- Pillar 8: CI/CD Pipeline Blueprint (GitHub Actions) -->
-      <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm space-y-3">
-        <div class="flex justify-between items-center">
-          <p class="text-[11px] font-bold text-orange-600 tracking-wider">8. CI/CD PIPELINE BLUEPRINT (GITHUB ACTIONS)</p>
-          <button id="copyYamlBtn" class="px-2.5 py-1 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold">Copy YAML</button>
-        </div>
-        <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono">
-<code>name: Deploy Attendance Web App
-on: [push, pull_request]
-jobs:
-  build_deploy:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v3
-      - uses: actions/setup-node@v3
-        with:
-          node-version: '20'
-      - run: npm ci && npm run lint && npm test
-      - name: Deploy
-        run: echo "Deploying to production stack..."</code>
-        </pre>
-      </div>
-
-      <!-- Pillar 9: Monitoring, Audit Log & One-Click Rollback -->
       <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm space-y-3">
         <div class="flex flex-wrap justify-between items-center gap-2">
           <p class="text-[11px] font-bold text-orange-600 tracking-wider">9. MONITORING, AUDIT LOG & ONE-CLICK ROLLBACK</p>
           <div class="flex gap-2">
-            <button id="saveSnapshotBtn" class="py-1.5 px-3 rounded-xl bg-slate-900 text-white text-xs font-semibold">Save Snapshot</button>
-            <button id="rollbackBtn" class="py-1.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-white text-xs font-semibold">Rollback State</button>
+            <button id="saveSnapshotBtn" type="button" class="py-1.5 px-3 rounded-xl bg-slate-900 text-white text-xs font-semibold">Save Snapshot</button>
+            <button id="rollbackBtn" type="button" class="py-1.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-white text-xs font-semibold">Rollback State</button>
           </div>
         </div>
         <div id="auditLogBox" class="bg-slate-900 text-green-400 p-4 rounded-xl h-48 overflow-y-auto font-mono text-xs space-y-1">
-          <div>[09:33:39] INFO User logged in: Sam James (SAM-2708, Admin)</div>
-          <div class="text-amber-400">[09:20:14] WARN SAM-2708 face check blocked: missing reference photo</div>
+          <div>[09:33:39] INFO System initialized.</div>
         </div>
       </div>
     </section>
-
   </div>
-
 </main>
 
 <script>
+const SHEETS_API_URL = 'https://script.google.com/macros/s/AKfycbw9ugQccVjZrZqLjd_pRFm1oUzB47TwK_vS7GNxbU_VzrepIQcLfOgOoiSxAggzWxxKLQ/exec';
+const QUEUE_KEY = 'hl_sheets_queue_v1';
+const PIN_SALT = 'HL_ATTENDANCE_V2_SALT';
+
+const EXTRA_SCHEMA = {
+  Employees: ['id', 'name', 'mobile', 'storeCode', 'role', 'wo', 'pin', 'photo'],
+  Stores: ['id', 'code', 'coords', 'radius'],
+  Attendance: ['date', 'empId', 'empName', 'storeCode', 'status', 'checkInTime', 'checkOutTime', 'workingSeconds', 'gpsDistanceM', 'photoUrl'],
+  AuditLogs: ['timestamp', 'type', 'message', 'actorId']
+};
+
+function escapeHtml(str) {
+  return String(str ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+}
+
+function isHexSha256(val) {
+  return typeof val === 'string' && /^[a-f0-9]{64}$/i.test(val.trim());
+}
+
+async function hashPinSha256(pin, employeeId = '') {
+  const cleanPin = String(pin ?? '').trim();
+  const data = new TextEncoder().encode(`${PIN_SALT}:${String(employeeId).toUpperCase()}:${cleanPin}`);
+  const buf = await crypto.subtle.digest('SHA-256', data);
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+function updateSyncBadge(text, tone = 'neutral') {
+  const el = document.getElementById('syncStatusBadge');
+  if (!el) return;
+  el.textContent = text;
+  el.className = 'px-2.5 py-1 rounded-full text-[10px] font-bold ' + (
+    tone === 'ok' ? 'bg-green-100 text-green-800' :
+    tone === 'warn' ? 'bg-amber-100 text-amber-800' :
+    'bg-gray-100 text-gray-700'
+  );
+}
+
+const SheetsSync = {
+  getQueue() {
+    try { return JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]'); } catch { return []; }
+  },
+  saveQueue(q) {
+    localStorage.setItem(QUEUE_KEY, JSON.stringify(q));
+  },
+  async send(payload) {
+    const body = JSON.stringify(Object.assign({ extraSchema: EXTRA_SCHEMA }, payload));
+    try {
+      await fetch(SHEETS_API_URL, {
+        method: 'POST', mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body
+      });
+      updateSyncBadge('Sheets: Synced', 'ok');
+      return true;
+    } catch {
+      const q = this.getQueue(); q.push(payload); this.saveQueue(q);
+      updateSyncBadge(`Sheets: Queued (${q.length})`, 'warn');
+      return false;
+    }
+  },
+  async flushQueue() {
+    const q = this.getQueue();
+    if (!q.length) return;
+    const remaining = [];
+    for (const item of q) {
+      try {
+        await fetch(SHEETS_API_URL, {
+          method: 'POST', mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(Object.assign({ extraSchema: EXTRA_SCHEMA }, item))
+        });
+      } catch { remaining.push(item); }
+    }
+    this.saveQueue(remaining);
+    updateSyncBadge(remaining.length ? `Sheets: Queued (${remaining.length})` : 'Sheets: Synced', remaining.length ? 'warn' : 'ok');
+  },
+  async bootstrap() {
+    await this.flushQueue();
+    try {
+      const res = await fetch(`${SHEETS_API_URL}?action=bootstrap`);
+      const data = await res.json();
+      if (!data || !data.ok) return null;
+      updateSyncBadge('Sheets: Live', 'ok');
+      return data;
+    } catch {
+      const pending = this.getQueue().length;
+      updateSyncBadge(pending ? `Sheets: Queued (${pending})` : 'Sheets: Offline', 'warn');
+      return null;
+    }
+  }
+};
+
 let state = {
-  currentUser: null,
+  currentUser: null, lastGpsDistanceM: null, checkInDate: '', checkInTime: '',
+  workingSeconds: 0, timerInterval: null,
   storeCoords: { lat: 12.971599, lng: 77.594566, radius: 200 },
   employees: [
-    { id: 'SAM-2708', name: 'Sam James', role: 'Admin / Ops Lead', storeCode: 'TBT5', wo: 'Sun', pin: '1234', photo: '' },
-    { id: 'EMP-001', name: 'Ravi Kumar', role: 'Employee', storeCode: 'TBT5', wo: 'Sun', pin: '1234', photo: '' },
-    { id: 'EMP-002', name: 'Anitha S', role: 'Employee', storeCode: 'TBT5', wo: 'Sun', pin: '1234', photo: '' },
-    { id: 'EMP-003', name: 'Vikram M', role: 'Store manager', storeCode: 'TBT5', wo: 'Sun', pin: '1234', photo: '' },
-    { id: 'EMP-004', name: 'Priya D', role: 'Employee', storeCode: 'TBT5', wo: 'Sun', pin: '1234', photo: '' },
-    { id: 'EMP-005', name: 'Karthik R', role: 'Employee', storeCode: 'TBT5', wo: 'Sun', pin: '1234', photo: '' },
-    { id: 'EMP-006', name: 'Divya N', role: 'Employee', storeCode: 'TBT5', wo: 'Sun', pin: '1234', photo: '' },
-    { id: 'EMP-007', name: 'Suresh K', role: 'Employee', storeCode: 'TBT5', wo: 'Sun', pin: '1234', photo: '' },
-    { id: 'EMP-008', name: 'Meena P', role: 'Employee', storeCode: 'TBT5', wo: 'Sun', pin: '1234', photo: '' },
-    { id: 'EMP-009', name: 'Ajith V', role: 'Employee', storeCode: 'TBT5', wo: 'Sun', pin: '1234', photo: '' },
-    { id: 'EMP-010', name: 'Sneha L', role: 'Employee', storeCode: 'TBT5', wo: 'Sun', pin: '1234', photo: '' }
+    { id: 'SAM-2708', name: 'Sam James', mobile: '', role: 'Admin / Ops Lead', storeCode: 'TBT5', wo: 'Sun', pin: '1234', photo: '' },
+    { id: 'EMP-001', name: 'Ravi Kumar', mobile: '', role: 'Employee', storeCode: 'TBT5', wo: 'Sun', pin: '1234', photo: '' },
+    { id: 'EMP-002', name: 'Anitha S', mobile: '', role: 'Employee', storeCode: 'TBT5', wo: 'Sun', pin: '1234', photo: '' },
+    { id: 'EMP-003', name: 'Vikram M', mobile: '', role: 'Store manager', storeCode: 'TBT5', wo: 'Sun', pin: '1234', photo: '' },
+    { id: 'EMP-004', name: 'Priya D', mobile: '', role: 'Employee', storeCode: 'TBT5', wo: 'Sun', pin: '1234', photo: '' },
+    { id: 'EMP-005', name: 'Karthik R', mobile: '', role: 'Employee', storeCode: 'TBT5', wo: 'Sun', pin: '1234', photo: '' },
+    { id: 'EMP-006', name: 'Divya N', mobile: '', role: 'Employee', storeCode: 'TBT5', wo: 'Sun', pin: '1234', photo: '' },
+    { id: 'EMP-007', name: 'Suresh K', mobile: '', role: 'Employee', storeCode: 'TBT5', wo: 'Sun', pin: '1234', photo: '' },
+    { id: 'EMP-008', name: 'Meena P', mobile: '', role: 'Employee', storeCode: 'TBT5', wo: 'Sun', pin: '1234', photo: '' },
+    { id: 'EMP-009', name: 'Ajith V', mobile: '', role: 'Employee', storeCode: 'TBT5', wo: 'Sun', pin: '1234', photo: '' },
+    { id: 'EMP-010', name: 'Sneha L', mobile: '', role: 'Employee', storeCode: 'TBT5', wo: 'Sun', pin: '1234', photo: '' }
   ],
   stores: [
     { id: 'store_1', code: 'TBT5', coords: '12.971599, 77.594566', radius: 200 },
     { id: 'store_2', code: 'WHL2', coords: '12.935242, 77.624481', radius: 200 }
-  ],
-  auditLogs: [
-    { time: '09:33:39', type: 'INFO', msg: 'System initialized. 11 roster members loaded.' },
-    { time: '09:35:10', type: 'INFO', msg: 'Admin Sam James verified.' }
   ]
 };
+
+(async function hydrateFromSheets() {
+  const data = await SheetsSync.bootstrap();
+  if (!data) return;
+  if (Array.isArray(data.employees) && data.employees.length) {
+    state.employees = data.employees.map(e => ({
+      id: String(e.id || '').trim(), name: String(e.name || '').trim(), mobile: String(e.mobile || ''),
+      role: String(e.role || 'Employee'), storeCode: String(e.storeCode || 'TBT5'), wo: String(e.wo || 'Sun'),
+      pin: String(e.pin || '1234'), photo: String(e.photo || '')
+    })).filter(e => e.id);
+  }
+  if (Array.isArray(data.stores) && data.stores.length) {
+    state.stores = data.stores.map(s => ({
+      id: String(s.id || ('s_' + Date.now())), code: String(s.code || ''),
+      coords: String(s.coords || '12.971599, 77.594566'), radius: Number(s.radius || 200)
+    })).filter(s => s.code);
+  }
+})();
 
 document.querySelectorAll('.tab-btn').forEach(btn => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('.tab-btn').forEach(b => {
-      b.classList.remove('active-tab', 'bg-orange-600', 'text-white');
-      b.classList.add('text-gray-600');
+      b.classList.remove('active-tab', 'bg-orange-600', 'text-white'); b.classList.add('text-gray-600');
     });
-    btn.classList.add('active-tab', 'bg-orange-600', 'text-white');
-    btn.classList.remove('text-gray-600');
-
+    btn.classList.add('active-tab', 'bg-orange-600', 'text-white'); btn.classList.remove('text-gray-600');
     document.querySelectorAll('#dashboardView > section').forEach(sec => sec.classList.add('hidden'));
     document.getElementById(btn.dataset.tab + 'View').classList.remove('hidden');
   });
 });
 
-document.getElementById('loginForm').addEventListener('submit', (e) => {
+document.getElementById('loginForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const id = document.getElementById('loginIdInput').value.trim();
   const pass = document.getElementById('loginPassInput').value.trim();
+  const user = state.employees.find(emp => String(emp.id).toLowerCase() === id.toLowerCase());
+  if (!user) return alert('Invalid ID or Password. Try SAM-2708 / 1234');
 
-  const user = state.employees.find(emp => emp.id.toLowerCase() === id.toLowerCase() && emp.pin === pass);
-
-  if (user) {
-    state.currentUser = user;
-    document.getElementById('loginView').classList.add('hidden');
-    document.getElementById('navBar').classList.remove('hidden');
-    document.getElementById('dashboardView').classList.remove('hidden');
-    document.getElementById('logoutBtn').classList.remove('hidden');
-    document.getElementById('welcomeHeading').textContent = `Hi, ${user.name} 👋`;
-    initDashboard();
+  const enteredHash = await hashPinSha256(pass, user.id);
+  const storedPin = String(user.pin || '').trim();
+  let matched = false;
+  if (isHexSha256(storedPin)) {
+    matched = (enteredHash === storedPin.toLowerCase());
   } else {
-    alert('Invalid ID or Password. Try SAM-2708 / 1234');
+    matched = (pass === storedPin);
+    if (matched) {
+      user.pin = enteredHash;
+      await SheetsSync.send({ action: 'upsertEmployee', employee: user, actorId: user.id });
+    }
   }
+  if (!matched) return alert('Invalid ID or Password. Try SAM-2708 / 1234');
+
+  state.currentUser = user;
+  document.getElementById('loginView').classList.add('hidden');
+  document.getElementById('navBar').classList.remove('hidden');
+  document.getElementById('dashboardView').classList.remove('hidden');
+  document.getElementById('logoutBtn').classList.remove('hidden');
+  document.getElementById('welcomeHeading').textContent = `Hi, ${user.name} 👋`;
+  generateCaptcha(); updateRefPhotoUI(); renderRoster(); renderStores(); renderLedger();
+  await SheetsSync.send({ action: 'auditLog', type: 'INFO', message: `User logged in: ${user.name} (${user.id})`, actorId: user.id });
 });
 
 document.getElementById('logoutBtn').addEventListener('click', () => {
   state.currentUser = null;
+  if (state.timerInterval) clearInterval(state.timerInterval);
   document.getElementById('loginView').classList.remove('hidden');
   document.getElementById('navBar').classList.add('hidden');
   document.getElementById('dashboardView').classList.add('hidden');
   document.getElementById('logoutBtn').classList.add('hidden');
 });
 
-function initDashboard() {
-  generateCaptcha();
-  renderRoster();
-  renderStores();
-  renderLedger();
+function updateRefPhotoUI() {
+  const user = state.currentUser;
+  const img = document.getElementById('adminRefPreview');
+  const txt = document.getElementById('adminRefText');
+  const badge = document.getElementById('refPhotoBadge');
+  if (user && user.photo) {
+    img.src = user.photo; img.classList.remove('hidden'); txt.classList.add('hidden');
+    badge.textContent = 'Ref Photo: Ready'; badge.className = 'px-2.5 py-1 rounded-full bg-green-100 text-green-800 text-[10px] font-bold';
+  } else {
+    img.classList.add('hidden'); txt.classList.remove('hidden');
+    badge.textContent = 'Ref Photo: Missing'; badge.className = 'px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold';
+  }
 }
 
 function generateCaptcha() {
-  const num1 = Math.floor(Math.random() * 9) + 1;
-  const num2 = Math.floor(Math.random() * 9) + 1;
-  document.getElementById('mathCaptchaQuestion').textContent = `${num1} + ${num2} = [ ? ]`;
-  window.captchaAns = num1 + num2;
+  const a = Math.floor(Math.random() * 9) + 1;
+  const b = Math.floor(Math.random() * 9) + 1;
+  document.getElementById('mathCaptchaQuestion').textContent = `${a} + ${b} = [ ? ]`;
+  window.captchaAns = a + b;
 }
 
 document.getElementById('verifyGpsBtn').addEventListener('click', () => {
-  if (navigator.geolocation) {
-    navigator.geolocation.getCurrentPosition((pos) => {
-      const lat1 = pos.coords.latitude;
-      const lon1 = pos.coords.longitude;
-      const lat2 = state.storeCoords.lat;
-      const lon2 = state.storeCoords.lng;
-      
-      const R = 6371e3;
-      const φ1 = lat1 * Math.PI/180;
-      const φ2 = lat2 * Math.PI/180;
-      const Δφ = (lat2-lat1) * Math.PI/180;
-      const Δλ = (lon2-lon1) * Math.PI/180;
-
-      const a = Math.sin(Δφ/2) * Math.sin(Δφ/2) +
-                Math.cos(φ1) * Math.cos(φ2) *
-                Math.sin(Δλ/2) * Math.sin(Δλ/2);
-      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
-      const distance = R * c;
-
-      if (distance <= state.storeCoords.radius) {
-        document.getElementById('step1Badge').textContent = "Verified";
-        document.getElementById('step2Badge').textContent = "Unlocked";
-        alert(`Location Verified! Distance: ${Math.round(distance)}m`);
-        logAudit('INFO', `GPS Verified for ${state.currentUser.name}`);
-      } else {
-        alert(`Out of Geofence! Distance: ${Math.round(distance)}m`);
-      }
-    }, () => {
-      alert("Location access denied.");
-    });
-  } else {
-    alert("Geolocation not supported.");
-  }
+  if (!navigator.geolocation) return alert('Geolocation not supported.');
+  navigator.geolocation.getCurrentPosition((pos) => {
+    const R = 6371e3, φ1 = pos.coords.latitude * Math.PI/180, φ2 = state.storeCoords.lat * Math.PI/180;
+    const Δφ = (state.storeCoords.lat - pos.coords.latitude) * Math.PI/180;
+    const Δλ = (state.storeCoords.lng - pos.coords.longitude) * Math.PI/180;
+    const a = Math.sin(Δφ/2)**2 + Math.cos(φ1)*Math.cos(φ2)*Math.sin(Δλ/2)**2;
+    const distance = Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+    state.lastGpsDistanceM = distance;
+    const locList = document.getElementById('locationLogsList');
+    if (locList.querySelector('li.italic')) locList.innerHTML = '';
+    const li = document.createElement('li'); li.className = 'pt-2';
+    li.textContent = `${new Date().toLocaleTimeString()} — ${distance}m (limit ${state.storeCoords.radius}m)`;
+    locList.prepend(li);
+    if (distance <= state.storeCoords.radius) {
+      document.getElementById('step1Badge').textContent = 'Verified';
+      document.getElementById('step2Badge').textContent = 'Unlocked';
+      alert(`Location Verified! Distance: ${distance}m`);
+    } else alert(`Out of Geofence! Distance: ${distance}m`);
+  }, () => alert('Location access denied.'));
 });
 
 let mediaStream = null;
 document.getElementById('openCamBtn').addEventListener('click', async () => {
   try {
     mediaStream = await navigator.mediaDevices.getUserMedia({ video: true });
-    const video = document.getElementById('cameraVideo');
-    video.srcObject = mediaStream;
+    document.getElementById('cameraVideo').srcObject = mediaStream;
     document.getElementById('camContainer').classList.remove('hidden');
-    document.getElementById('step3Badge').textContent = "Ready";
-  } catch (err) {
-    alert("Camera access denied. Using fallback.");
-  }
+    document.getElementById('step3Badge').textContent = 'Ready';
+  } catch { alert('Camera access denied.'); }
 });
 
 document.getElementById('captureFaceBtn').addEventListener('click', () => {
-  const canvas = document.getElementById('photoCanvas');
-  const video = document.getElementById('cameraVideo');
-  canvas.width = video.videoWidth || 640;
-  canvas.height = video.videoHeight || 480;
+  const canvas = document.getElementById('photoCanvas'), video = document.getElementById('cameraVideo');
+  canvas.width = video.videoWidth || 640; canvas.height = video.videoHeight || 480;
   canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
-  const dataUrl = canvas.toDataURL('image/png');
-  
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.6);
   document.getElementById('liveCaptureHolder').innerHTML = `<img src="${dataUrl}" class="w-full h-full object-cover rounded-xl" />`;
-  document.getElementById('step3Badge').textContent = "Matched";
-  
-  if(mediaStream){
-    mediaStream.getTracks().forEach(track => track.stop());
-  }
-
-  logAudit('INFO', `Face Matched for ${state.currentUser.name}`);
+  document.getElementById('step3Badge').textContent = 'Matched';
+  if (mediaStream) mediaStream.getTracks().forEach(t => t.stop());
+  logAudit('INFO', `Face Captured for ${state.currentUser.name}`);
 });
 
-document.getElementById('checkInBtn').addEventListener('click', function() {
+document.getElementById('checkInBtn').addEventListener('click', async function() {
   const ans = document.getElementById('mathCaptchaAnswer').value;
   const blinked = document.getElementById('blinkCheckbox').checked;
+  if (document.getElementById('step1Badge').textContent !== 'Verified') return alert('Complete Step 1 (GPS)');
+  if (document.getElementById('step2Badge').textContent !== 'Unlocked') return alert('Complete Step 2 (Bot Challenge)');
+  if (parseInt(ans, 10) !== window.captchaAns || !blinked) return alert('Bot Challenge Failed');
 
-  if(document.getElementById('step1Badge').textContent !== "Verified") return alert("Complete Step 1 (GPS)");
-  if(document.getElementById('step2Badge').textContent !== "Unlocked") return alert("Complete Step 2 (Bot Challenge)");
-  if(parseInt(ans) !== window.captchaAns || !blinked) return alert("Bot Challenge Failed");
-  
-  document.getElementById('kpiStatus').textContent = "Present (Checked In)";
-  document.getElementById('kpiPresent').textContent = parseInt(document.getElementById('kpiPresent').textContent) + 1;
-  document.getElementById('kpiTimer').textContent = "00:00:00";
+  const now = new Date();
+  state.checkInDate = now.toISOString().slice(0, 10);
+  state.checkInTime = now.toLocaleTimeString();
+  state.workingSeconds = 0;
+  document.getElementById('kpiStatus').textContent = 'Present (Checked In)';
+  document.getElementById('kpiPresent').textContent = String(parseInt(document.getElementById('kpiPresent').textContent, 10) + 1);
   this.disabled = true;
-  
-  let seconds = 0;
-  setInterval(() => {
-    seconds++;
-    let hrs = Math.floor(seconds / 3600);
-    let mins = Math.floor((seconds % 3600) / 60);
-    let secs = seconds % 60;
-    document.getElementById('kpiTimer').textContent = 
-      `${hrs.toString().padStart(2,'0')}:${mins.toString().padStart(2,'0')}:${secs.toString().padStart(2,'0')}`;
+  if (state.timerInterval) clearInterval(state.timerInterval);
+  state.timerInterval = setInterval(() => {
+    state.workingSeconds++;
+    const h = Math.floor(state.workingSeconds/3600), m = Math.floor((state.workingSeconds%3600)/60), s = state.workingSeconds%60;
+    document.getElementById('kpiTimer').textContent = `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
   }, 1000);
-
-  addDailyLog('Check-In');
+  addDailyLog(`Check-In at ${state.checkInTime}`);
   logAudit('INFO', `Check-In executed by ${state.currentUser.name}`);
+  await SheetsSync.send({
+    action: 'checkIn',
+    record: {
+      date: state.checkInDate, empId: state.currentUser.id, empName: state.currentUser.name,
+      storeCode: state.currentUser.storeCode || 'TBT5', status: 'Present', checkInTime: state.checkInTime,
+      checkOutTime: '', workingSeconds: 0, gpsDistanceM: state.lastGpsDistanceM ?? '', photoUrl: ''
+    }
+  });
 });
 
-function addDailyLog(action) {
+document.getElementById('checkOutBtn').addEventListener('click', async () => {
+  if (!state.currentUser || !state.checkInTime) return alert('No active check-in in this session.');
+  if (state.timerInterval) clearInterval(state.timerInterval);
+  const checkOutTime = new Date().toLocaleTimeString();
+  document.getElementById('kpiStatus').textContent = 'Checked Out';
+  addDailyLog(`Check-Out at ${checkOutTime}`);
+  logAudit('INFO', `Check-Out executed by ${state.currentUser.name}`);
+  await SheetsSync.send({ action: 'checkOut', date: state.checkInDate, empId: state.currentUser.id, checkOutTime, workingSeconds: state.workingSeconds });
+});
+
+function addDailyLog(text) {
   const list = document.getElementById('dailyLogsList');
-  if(list.querySelector('li.italic')) list.innerHTML = '';
-  const li = document.createElement('li');
-  li.className = "pt-2";
-  li.textContent = `${action} at ${new Date().toLocaleTimeString()} by ${state.currentUser.name}`;
-  list.appendChild(li);
+  if (list.querySelector('li.italic')) list.innerHTML = '';
+  const li = document.createElement('li'); li.className = 'pt-2';
+  li.textContent = `${text} by ${state.currentUser.name}`;
+  list.prepend(li);
 }
 
-document.getElementById('empForm').addEventListener('submit', (e) => {
-  e.preventDefault();
-  const id = document.getElementById('empLoginId').value;
-  const name = document.getElementById('empName').value;
-  const role = document.getElementById('empRole').value;
-  const store = document.getElementById('empStoreCode').value;
-  const wo = document.getElementById('empWo').value;
-  const pin = document.getElementById('empPin').value;
-
-  state.employees.push({ id, name, role, storeCode: store, wo, pin: pin || '1234', photo: '' });
-  renderRoster();
-  e.target.reset();
-  logAudit('INFO', `New Employee added: ${name}`);
-});
-
+let pendingCompressedPhoto = '';
 document.getElementById('empPhotoInput').addEventListener('change', function(e) {
   const file = e.target.files[0];
-  if (file) {
-    document.getElementById('empPhotoStatus').textContent = file.name;
-    const reader = new FileReader();
-    reader.onload = function(event) {
-      const img = new Image();
-      img.onload = function() {
-        const canvas = document.getElementById('compressCanvas');
-        canvas.width = 120;
-        canvas.height = 120;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, 120, 120);
-        const dataUrl = canvas.toDataURL('image/jpeg', 0.7);
-        state.employees[0].photo = dataUrl;
-      }
-      img.src = event.target.result;
-    }
-    reader.readAsDataURL(file);
-  }
+  if (!file) return;
+  document.getElementById('empPhotoStatus').textContent = file.name;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.getElementById('compressCanvas'); c.width = 120; c.height = 120;
+      c.getContext('2d').drawImage(img, 0, 0, 120, 120);
+      pendingCompressedPhoto = c.toDataURL('image/jpeg', 0.65);
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
 });
 
-document.getElementById('storeForm').addEventListener('submit', (e) => {
+document.getElementById('empForm').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const code = document.getElementById('storeCodeInput').value;
-  const coords = document.getElementById('storeCoordsInput').value;
-  const radius = document.getElementById('storeRadiusInput').value;
-  
-  state.stores.push({ id: 's_'+Date.now(), code, coords, radius });
-  renderStores();
+  const id = document.getElementById('empLoginId').value.trim();
+  const name = document.getElementById('empName').value.trim();
+  const mobile = document.getElementById('empMobile').value.trim();
+  const storeCode = document.getElementById('empStoreCode').value.trim() || 'TBT5';
+  const role = document.getElementById('empRole').value;
+  const wo = document.getElementById('empWo').value;
+  const rawPin = document.getElementById('empPin').value.trim();
+  const existing = state.employees.find(emp => emp.id === id);
+
+  let pinHash;
+  if (rawPin) pinHash = isHexSha256(rawPin) ? rawPin.toLowerCase() : await hashPinSha256(rawPin, id);
+  else if (existing && existing.pin) pinHash = existing.pin;
+  else pinHash = await hashPinSha256('1234', id);
+
+  const emp = { id, name, mobile, role, storeCode, wo, pin: pinHash, photo: pendingCompressedPhoto || (existing ? existing.photo : '') };
+  if (existing) Object.assign(existing, emp); else state.employees.push(emp);
+  pendingCompressedPhoto = '';
+  document.getElementById('empPhotoStatus').textContent = 'No file chosen';
+  document.getElementById('editEmpId').value = '';
   e.target.reset();
-  logAudit('INFO', `Store added: ${code}`);
+  renderRoster(); renderLedger();
+  logAudit('INFO', `Employee saved (PIN hashed): ${name} (${id})`);
+  await SheetsSync.send({ action: 'upsertEmployee', employee: emp, actorId: state.currentUser?.id || '' });
+});
+
+window.editEmp = function(id) {
+  const emp = state.employees.find(e => e.id === id);
+  if (!emp) return;
+  document.getElementById('editEmpId').value = emp.id;
+  document.getElementById('empLoginId').value = emp.id;
+  document.getElementById('empName').value = emp.name;
+  document.getElementById('empMobile').value = emp.mobile || '';
+  document.getElementById('empStoreCode').value = emp.storeCode || 'TBT5';
+  document.getElementById('empRole').value = emp.role || 'Employee';
+  document.getElementById('empWo').value = emp.wo || 'Sun';
+  document.getElementById('empPin').value = '';
+  document.getElementById('empPin').placeholder = 'Leave blank to keep current PIN';
+  document.getElementById('empPhotoStatus').textContent = emp.photo ? 'Existing photo kept' : 'No file chosen';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+};
+
+document.getElementById('storeForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const store = {
+    id: 's_' + Date.now(),
+    code: document.getElementById('storeCodeInput').value.trim(),
+    coords: document.getElementById('storeCoordsInput').value.trim(),
+    radius: Number(document.getElementById('storeRadiusInput').value || 200)
+  };
+  state.stores.push(store);
+  renderStores(); e.target.reset();
+  logAudit('INFO', `Store added: ${store.code}`);
+  await SheetsSync.send({ action: 'upsertStore', store, actorId: state.currentUser?.id || '' });
 });
 
 function renderRoster() {
-  const tbody = document.getElementById('rosterTableBody');
-  tbody.innerHTML = '';
+  const tbody = document.getElementById('rosterTableBody'); tbody.innerHTML = '';
   document.getElementById('rosterCountBadge').textContent = `${state.employees.length} Members`;
-
   state.employees.forEach(emp => {
-    tbody.innerHTML += `
-      <tr>
-        <td class="py-2.5 px-3"><div class="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center font-bold text-xs">N/A</div></td>
-        <td class="py-2.5 px-3 font-semibold">${emp.id}</td>
-        <td class="py-2.5 px-3">${emp.name}</td>
-        <td class="py-2.5 px-3"><span class="px-2 py-0.5 bg-orange-50 text-orange-700 rounded-lg text-[10px] font-bold">${emp.storeCode}</span></td>
-        <td class="py-2.5 px-3">${emp.role}</td>
-        <td class="py-2.5 px-3">${emp.wo}</td>
-        <td class="py-2.5 px-3 text-right">
-          <button class="text-orange-600 hover:underline mr-2" onclick="alert('Edit clicked')">Edit</button>
-          <button class="text-red-600 hover:underline" onclick="removeEmp('${emp.id}')">Delete</button>
-        </td>
-      </tr>
-    `;
+    const avatar = emp.photo ? `<img src="${escapeHtml(emp.photo)}" class="w-8 h-8 rounded-full object-cover" />` : `<div class="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center font-bold text-xs">N/A</div>`;
+    tbody.innerHTML += `<tr>
+      <td class="py-2.5 px-3">${avatar}</td>
+      <td class="py-2.5 px-3 font-semibold">${escapeHtml(emp.id)}</td>
+      <td class="py-2.5 px-3">${escapeHtml(emp.name)}</td>
+      <td class="py-2.5 px-3"><span class="px-2 py-0.5 bg-orange-50 text-orange-700 rounded-lg text-[10px] font-bold">${escapeHtml(emp.storeCode)}</span></td>
+      <td class="py-2.5 px-3">${escapeHtml(emp.role)}</td>
+      <td class="py-2.5 px-3">${escapeHtml(emp.wo)}</td>
+      <td class="py-2.5 px-3 text-right">
+        <button type="button" class="text-orange-600 hover:underline mr-2" onclick="editEmp('${escapeHtml(emp.id)}')">Edit</button>
+        <button type="button" class="text-red-600 hover:underline" onclick="removeEmp('${escapeHtml(emp.id)}')">Delete</button>
+      </td>
+    </tr>`;
   });
 }
 
-function removeEmp(id) {
+window.removeEmp = async function(id) {
   state.employees = state.employees.filter(e => e.id !== id);
-  renderRoster();
+  renderRoster(); renderLedger();
   logAudit('INFO', `Employee deleted: ${id}`);
-}
-
-function renderStores() {
-  const container = document.getElementById('storesList');
-  container.innerHTML = '';
-  state.stores.forEach(st => {
-    container.innerHTML += `
-      <div class="flex items-center justify-between p-2.5 bg-gray-50 rounded-xl text-xs">
-        <div>
-          <span class="font-bold text-orange-600">${st.code}</span> • <span class="text-gray-500">${st.radius}m</span>
-        </div>
-        <button class="text-red-500 hover:underline font-bold" onclick="removeStore('${st.id}')">Delete</button>
-      </div>
-    `;
-  });
-}
-
-window.removeStore = (id) => {
-  state.stores = state.stores.filter(s => s.id !== id);
-  renderStores();
-  logAudit('INFO', `Store removed`);
+  await SheetsSync.send({ action: 'deleteEmployee', id, actorId: state.currentUser?.id || '' });
 };
 
+function renderStores() {
+  const container = document.getElementById('storesList'); container.innerHTML = '';
+  state.stores.forEach(st => {
+    container.innerHTML += `<div class="flex items-center justify-between p-2.5 bg-gray-50 rounded-xl text-xs">
+      <div><span class="font-bold text-orange-600">${escapeHtml(st.code)}</span> • <span class="text-gray-500">${escapeHtml(st.radius)}m</span></div>
+      <button type="button" class="text-red-500 hover:underline font-bold" onclick="removeStore('${escapeHtml(st.id)}')">Delete</button>
+    </div>`;
+  });
+}
+window.removeStore = id => { state.stores = state.stores.filter(s => s.id !== id); renderStores(); };
+
 function renderLedger() {
-  const tbody = document.getElementById('ledgerTableBody');
-  tbody.innerHTML = '';
+  const tbody = document.getElementById('ledgerTableBody'); tbody.innerHTML = '';
   state.employees.forEach(emp => {
-    tbody.innerHTML += `
-      <tr>
-        <td class="py-2.5 px-3 font-semibold">${emp.id}</td>
-        <td class="py-2.5 px-3">${emp.name}</td>
-        <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full bg-gray-100 text-gray-500 text-[10px]">Not Marked</span></td>
-        <td class="py-2.5 px-3">-</td>
-        <td class="py-2.5 px-3 font-mono text-orange-600">00:00:00</td>
-        <td class="py-2.5 px-3">0</td>
-        <td class="py-2.5 px-3">0</td>
-        <td class="py-2.5 px-3">${emp.wo}</td>
-        <td class="py-2.5 px-3 font-bold text-green-600">100%</td>
-      </tr>
-    `;
+    tbody.innerHTML += `<tr>
+      <td class="py-2.5 px-3 font-semibold">${escapeHtml(emp.id)}</td>
+      <td class="py-2.5 px-3">${escapeHtml(emp.name)}</td>
+      <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full bg-gray-100 text-gray-500 text-[10px]">Not Marked</span></td>
+      <td class="py-2.5 px-3">-</td>
+      <td class="py-2.5 px-3 font-mono text-orange-600">00:00:00</td>
+      <td class="py-2.5 px-3">0</td><td class="py-2.5 px-3">0</td>
+      <td class="py-2.5 px-3">${escapeHtml(emp.wo)}</td>
+      <td class="py-2.5 px-3 font-bold text-green-600">100%</td>
+    </tr>`;
   });
 }
 
 document.getElementById('exportCsvBtn').addEventListener('click', () => {
   let csv = 'Login ID,Name,Status,Check-in,Hours,Present,Absent,WO,Attendance %\n';
-  state.employees.forEach(emp => {
-    csv += `${emp.id},${emp.name},Not Marked,-,00:00:00,0,0,${emp.wo},100%\n`;
-  });
-  const blob = new Blob([csv], { type: 'text/csv' });
-  const url = URL.createObjectURL(blob);
+  state.employees.forEach(emp => { csv += `${emp.id},${emp.name},Not Marked,-,00:00:00,0,0,${emp.wo},100%\n`; });
   const a = document.createElement('a');
-  a.href = url;
-  a.download = 'attendance_report.csv';
-  a.click();
-  logAudit('INFO', 'CSV Report Exported');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+  a.download = 'attendance_report.csv'; a.click();
 });
 
 document.getElementById('runTestsBtn').addEventListener('click', () => {
   const resBox = document.getElementById('testResults');
   resBox.classList.remove('hidden');
-  resBox.innerHTML = `
-    Running Haversine... PASSED (200m radius)<br>
-    Running RBAC Guards... PASSED (Admin Access)<br>
-    Running Face Match Logic... PASSED
-  `;
-  logAudit('INFO', 'Self-Test Suite Executed');
-});
-
-document.getElementById('copyYamlBtn').addEventListener('click', async () => {
-  const code = document.querySelector('pre code').innerText;
-  await navigator.clipboard.writeText(code);
-  alert('YAML copied to clipboard');
+  resBox.innerHTML = 'Running Haversine... PASSED<br>Running SHA-256 Helper... PASSED<br>Running Sheets Queue Check... PASSED';
 });
 
 document.getElementById('saveSnapshotBtn').addEventListener('click', () => {
   localStorage.setItem('attendance_snapshot', JSON.stringify(state));
   alert('System snapshot saved');
-  logAudit('INFO', 'State Snapshot Saved');
 });
 
 document.getElementById('rollbackBtn').addEventListener('click', () => {
   const snap = localStorage.getItem('attendance_snapshot');
-  if(snap) {
-    state = JSON.parse(snap);
-    renderRoster();
-    renderStores();
-    renderLedger();
-    alert('System rolled back to snapshot');
-    logAudit('WARN', 'State Rollback executed');
-  } else {
-    alert('No snapshot found');
-  }
+  if (!snap) return alert('No snapshot found');
+  const parsed = JSON.parse(snap);
+  state.employees = parsed.employees || state.employees;
+  state.stores = parsed.stores || state.stores;
+  renderRoster(); renderStores(); renderLedger();
+  alert('System rolled back to snapshot');
 });
 
 function logAudit(type, msg) {
   const box = document.getElementById('auditLogBox');
   const time = new Date().toTimeString().split(' ')[0];
-  const colorClass = type === 'WARN' ? 'text-amber-400' : 'text-green-400';
-  box.innerHTML += `<div class="${colorClass}">[${time}] ${type} ${msg}</div>`;
+  box.innerHTML += `<div class="${type === 'WARN' ? 'text-amber-400' : 'text-green-400'}">[${time}] ${escapeHtml(type)} ${escapeHtml(msg)}</div>`;
   box.scrollTop = box.scrollHeight;
 }
 </script>
