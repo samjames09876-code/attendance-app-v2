@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#F4F6F9" />
-  <title>Hanumant Logistics — Enterprise Attendance System</title>
+  <title>Hanumant Logistics — Employee Attendance System</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; background-color: #F4F6F9; color: #1F2937; }
@@ -27,15 +27,15 @@
       </div>
     </div>
     <nav id="navBar" class="hidden max-w-4xl mx-auto mt-3 flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
-      <button data-tab="tab1" class="tab-btn px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap bg-orange-600 text-white transition">Attendance & OT</button>
+      <button data-tab="tab1" class="tab-btn px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap bg-orange-600 text-white transition">My Attendance & Check-In</button>
       <button data-tab="tab2" class="tab-btn px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap text-gray-600 hover:bg-gray-100 transition">Roster & Stores</button>
-      <button data-tab="tab3" class="tab-btn px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap text-gray-600 hover:bg-gray-100 transition">Ledger & Exports</button>
+      <button data-tab="tab3" class="tab-btn px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap text-gray-600 hover:bg-gray-100 transition">Attendance Ledger & OT</button>
+      <button data-tab="tab4" class="tab-btn px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap text-gray-600 hover:bg-gray-100 transition">System & Security</button>
       <button data-tab="tab5" class="tab-btn px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap text-gray-600 hover:bg-gray-100 transition">Access Control</button>
     </nav>
   </header>
 
   <main class="max-w-4xl mx-auto px-4 pt-5 space-y-6">
-    <!-- Login Section -->
     <section id="loginView" class="bg-white border border-gray-200 rounded-2xl p-6 space-y-4 max-w-md mx-auto shadow-sm">
       <div class="text-center space-y-1">
         <h2 class="text-lg font-bold text-gray-900">Sign In</h2>
@@ -52,23 +52,22 @@
         </div>
         <button type="submit" class="w-full py-3 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-sm font-bold shadow-sm transition">Sign In</button>
       </form>
+      <div class="border-t border-gray-100 pt-3 flex items-center justify-end text-xs">
+        <button id="clearCacheBtn" type="button" class="text-gray-500 hover:underline">Clear Local Cache</button>
+      </div>
     </section>
 
-    <!-- Dashboard Content -->
     <div id="dashboardView" class="hidden space-y-6">
-      
-      <!-- TAB 1: Attendance & OT -->
       <section id="tab1View" class="space-y-5">
         <div class="bg-gradient-to-r from-gray-900 via-gray-800 to-orange-600 text-white rounded-2xl p-5 shadow-md flex items-center justify-between">
           <div>
             <h2 id="welcomeHeading" class="text-base font-bold">Hi, Employee 👋</h2>
-            <p class="text-xs text-gray-300 mt-0.5">Hanumant Logistics • Real-time Sync.</p>
+            <p class="text-xs text-gray-300 mt-0.5">Hanumant Logistics • Google Sheets Sync Enabled.</p>
           </div>
-          <span id="roleBadge" class="px-3 py-1 rounded-full bg-black/40 backdrop-blur text-[11px] font-semibold text-orange-300 border border-orange-500/30">Role</span>
+          <span id="roleBadge" class="px-3 py-1 rounded-full bg-black/40 backdrop-blur text-[11px] font-semibold text-orange-300 border border-orange-500/30">Attendance Active</span>
         </div>
 
-        <!-- Non-Admin KPIs -->
-        <div id="employeeKpis" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div class="bg-white border border-gray-200 rounded-2xl p-4 shadow-sm">
             <p class="text-[11px] font-bold text-gray-500 uppercase">TODAY'S STATUS</p>
             <p id="kpiStatus" class="text-sm font-bold text-gray-900 mt-1">Not Marked</p>
@@ -78,69 +77,169 @@
             <p id="kpiTimer" class="font-mono text-base font-bold text-orange-600 mt-1">00:00:00</p>
           </div>
           <div class="bg-white border border-gray-200 rounded-2xl p-4 shadow-sm">
-            <p class="text-[11px] font-bold text-gray-500 uppercase">OVERTIME (OT)</p>
-            <p id="kpiOt" class="font-mono text-base font-bold text-amber-600 mt-1">00 hrs</p>
+            <p class="text-[11px] font-bold text-gray-500 uppercase">RAW OT (HRS)</p>
+            <p id="kpiOt" class="font-mono text-base font-bold text-amber-600 mt-1">00:00</p>
           </div>
           <div class="bg-white border border-gray-200 rounded-2xl p-4 shadow-sm">
             <p class="text-[11px] font-bold text-gray-500 uppercase">APPROVED OT</p>
-            <p id="kpiApprovedOt" class="font-mono text-base font-bold text-green-600 mt-1">00 hrs</p>
+            <p id="kpiApprovedOt" class="font-mono text-base font-bold text-green-600 mt-1">0 hrs</p>
           </div>
         </div>
 
-        <!-- Employee Actions (Hidden for Admin) -->
-        <div id="employeeActions" class="space-y-4">
-          <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm space-y-3">
-            <div class="flex items-center justify-between text-xs">
-              <span class="font-semibold text-gray-800">Step 1 — Store Location Check</span>
-              <span id="step1Badge" class="px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 text-[10px]">Not Verified</span>
+        <div id="employeeActionsSection" class="space-y-4">
+          <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm space-y-4">
+            <div class="flex justify-between items-start">
+              <div>
+                <h3 class="text-sm font-bold text-gray-900">Live Attendance Verification</h3>
+                <p class="text-xs text-gray-500">Must pass: Location Check • Anti-Bot Liveness • Face Recognition</p>
+              </div>
+              <span id="refPhotoBadge" class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">Ref Photo: Missing</span>
             </div>
-            <button id="verifyGpsBtn" type="button" class="w-full py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">Verify GPS Location</button>
+            <div class="border-t border-gray-100 pt-3 space-y-2">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-semibold text-gray-800">Step 1 — Store Location Check</span>
+                <span id="step1Badge" class="px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 text-[10px]">Not Verified</span>
+              </div>
+              <button id="verifyGpsBtn" type="button" class="w-full py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">Verify GPS Location</button>
+            </div>
+            <div class="border-t border-gray-100 pt-3 space-y-3">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-semibold text-gray-800">Step 2 — Bot Protection & Liveness Challenge</span>
+                <span id="step2Badge" class="px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 text-[10px]">Locked</span>
+              </div>
+              <div class="bg-gray-50 p-3 rounded-xl space-y-2">
+                <label class="block text-xs text-gray-600">Math Captcha (solve to verify HUMAN)</label>
+                <div class="flex items-center gap-2">
+                  <span id="mathCaptchaQuestion" class="font-mono text-sm font-bold text-orange-600">--</span>
+                  <input id="mathCaptchaAnswer" type="number" placeholder="?" class="w-20 bg-white border-b-2 border-orange-500 focus:outline-none px-2 py-1 text-center font-bold text-sm" />
+                </div>
+                <label class="flex items-center gap-2 text-xs text-gray-700 cursor-pointer">
+                  <input type="checkbox" id="blinkCheckbox" class="rounded border-gray-300 text-orange-600 focus:ring-orange-500" />
+                  <span>I blinked & am live in front of camera</span>
+                </label>
+              </div>
+            </div>
+            <div class="border-t border-gray-100 pt-3 space-y-2">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-semibold text-gray-800">Step 3 — Camera Capture & Face Match</span>
+                <span id="step3Badge" class="px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 text-[10px]">Waiting</span>
+              </div>
+              <button id="openCamBtn" type="button" class="w-full py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">Open Live Camera</button>
+              <div class="hidden aspect-[4/3] w-full rounded-2xl overflow-hidden bg-black border border-gray-800 mt-2 relative" id="camContainer">
+                <video id="cameraVideo" autoplay playsinline muted class="w-full h-full object-cover"></video>
+                <canvas id="photoCanvas" class="hidden w-full h-full object-cover"></canvas>
+              </div>
+              <button id="captureFaceBtn" type="button" class="w-full py-2.5 px-3 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold transition mt-1">Capture & Verify Face</button>
+            </div>
           </div>
 
           <div class="grid grid-cols-2 gap-3">
             <button id="checkInBtn" type="button" class="py-3 px-4 rounded-2xl bg-green-600 hover:bg-green-500 text-white text-sm font-bold shadow-sm transition">Mark Present (Check-In)</button>
-            <button id="checkOutBtn" type="button" class="py-3 px-4 rounded-2xl bg-red-600 hover:bg-red-500 text-white text-sm font-bold shadow-sm shadow-sm transition">Check-Out (End Shift)</button>
+            <button id="checkOutBtn" type="button" class="py-3 px-4 rounded-2xl bg-red-600 hover:bg-red-500 text-white text-sm font-bold shadow-sm transition">Check-Out (End Shift)</button>
           </div>
         </div>
 
-        <!-- Admin OT Approval Section -->
         <div id="otApprovalSection" class="hidden bg-white border border-gray-200 rounded-2xl p-5 shadow-sm space-y-4">
           <h3 class="text-base font-bold text-gray-900">Pending Overtime Approvals</h3>
           <div id="pendingOtList" class="divide-y divide-gray-100 text-xs">
             <p class="py-2 text-gray-400 italic">No pending OT approvals.</p>
           </div>
         </div>
-      </section>
 
-      <!-- TAB 2: Roster & Store Config -->
-      <section id="tab2View" class="hidden space-y-6">
-        <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm space-y-4">
-          <h3 class="text-base font-bold text-gray-900">Store Code Location Setup</h3>
-          <form id="storeForm" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
-            <input id="storeCodeInput" type="text" required placeholder="STORE CODE *" class="bg-gray-50 border border-gray-300 rounded-xl px-3 py-2 text-sm" />
-            <div class="col-span-1 sm:col-span-2 flex gap-2">
-              <input id="storeCoordsInput" type="text" required placeholder="COORDINATES (Lat, Lng)" class="flex-1 bg-gray-50 border border-gray-300 rounded-xl px-3 py-2 text-sm" />
-              <button id="fillCurrentGpsBtn" type="button" class="px-3 py-2 rounded-xl bg-orange-100 hover:bg-orange-200 text-orange-700 text-[11px] font-bold whitespace-nowrap transition">+ GPS</button>
+        <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm space-y-3">
+          <h3 class="text-xs font-bold text-gray-500 uppercase tracking-wider">Biometric Preview Comparison</h3>
+          <div class="grid grid-cols-2 gap-3">
+            <div class="bg-gray-50 rounded-xl p-3 border border-gray-100 flex flex-col items-center justify-center min-h-[120px]">
+              <span class="text-[10px] font-bold text-gray-400 mb-1">ADMIN REFERENCE</span>
+              <img id="adminRefPreview" src="" alt="Admin Reference" class="hidden w-16 h-16 rounded-full object-cover border border-gray-300" />
+              <p id="adminRefText" class="text-center text-xs text-gray-500">No photo uploaded yet</p>
             </div>
-            <input id="storeRadiusInput" type="number" required placeholder="RADIUS (m) *" value="200" class="bg-gray-50 border border-gray-300 rounded-xl px-3 py-2 text-sm" />
-            <button type="submit" class="col-span-1 sm:col-span-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">+ Save Store Coordinates</button>
-          </form>
-          <div id="storesDisplay" class="space-y-2 pt-2 border-t border-gray-100 text-xs"></div>
+            <div class="bg-slate-900 rounded-xl p-3 flex flex-col items-center justify-center min-h-[120px]">
+              <span class="text-[10px] font-bold text-gray-500 mb-1">LIVE CAPTURE</span>
+              <div id="liveCaptureHolder" class="text-center text-xs text-gray-400">Camera Standby</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm space-y-4">
+          <div>
+            <h3 class="text-sm font-bold text-gray-900">DAILY ATTENDANCE LOG</h3>
+            <ul id="dailyLogsList" class="mt-2 space-y-2 text-xs text-gray-600 divide-y divide-gray-100">
+              <li class="pt-2 text-gray-400 italic">No check-ins recorded in this session yet.</li>
+            </ul>
+          </div>
         </div>
       </section>
 
-      <!-- TAB 3: Ledger & Store-Wise Filter -->
+      <section id="tab2View" class="hidden space-y-6">
+        <div id="adminEmpFormSection" class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm space-y-4">
+          <div>
+            <h3 class="text-base font-bold text-gray-900">Add / Update Employee</h3>
+            <p class="text-xs text-gray-500">PINs are hashed before syncing.</p>
+          </div>
+          <form id="empForm" class="space-y-3">
+            <input type="hidden" id="editEmpId" />
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-medium text-gray-700 mb-1">LOGIN / EMP ID</label>
+                <input id="empLoginId" type="text" required class="w-full bg-gray-50 border border-gray-300 rounded-xl px-3 py-2 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-gray-700 mb-1">FULL NAME</label>
+                <input id="empName" type="text" required class="w-full bg-gray-50 border border-gray-300 rounded-xl px-3 py-2 text-sm" />
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-medium text-gray-700 mb-1">ROLE</label>
+                <select id="empRole" class="w-full bg-gray-50 border border-gray-300 rounded-xl px-3 py-2 text-sm">
+                  <option value="Admin / Ops Lead">Admin / Ops Lead</option>
+                  <option value="CEO">CEO</option>
+                  <option value="Store manager">Store manager</option>
+                  <option value="Employee">Employee</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-gray-700 mb-1">STORE CODE</label>
+                <input id="empStoreCode" type="text" value="TBT5" class="w-full bg-gray-50 border border-gray-300 rounded-xl px-3 py-2 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-gray-700 mb-1">LOGIN PIN</label>
+                <input id="empPin" type="password" value="1234" class="w-full bg-gray-50 border border-gray-300 rounded-xl px-3 py-2 text-sm" />
+              </div>
+            </div>
+            <button type="submit" class="w-full py-3 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-sm font-bold shadow-sm transition">Save Employee</button>
+          </form>
+        </div>
+
+        <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm space-y-4">
+          <div>
+            <h3 class="text-base font-bold text-gray-900">Store Code Location Set</h3>
+            <p class="text-xs text-gray-500">Configure geofences. Coordinates overwrite properly.</p>
+          </div>
+          <form id="storeForm" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+            <input id="storeCodeInput" type="text" required placeholder="STORE CODE *" class="bg-gray-50 border border-gray-300 rounded-xl px-3 py-2 text-sm" />
+            <div class="col-span-1 sm:col-span-2 flex gap-2">
+              <input id="storeCoordsInput" type="text" required placeholder="COORDINATES, 12.971599, 77.594566" class="flex-1 bg-gray-50 border border-gray-300 rounded-xl px-3 py-2 text-sm" />
+              <button id="fillCurrentGpsBtn" type="button" class="px-3 py-2 rounded-xl bg-orange-100 hover:bg-orange-200 text-orange-700 text-[11px] font-bold whitespace-nowrap transition">+ GPS</button>
+            </div>
+            <input id="storeRadiusInput" type="number" required value="200" class="bg-gray-50 border border-gray-300 rounded-xl px-3 py-2 text-sm" />
+            <button type="submit" class="col-span-1 sm:col-span-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">+ Add / Update Store Code</button>
+          </form>
+          <div id="storesList" class="space-y-2 pt-2 border-t border-gray-100 text-xs"></div>
+        </div>
+      </section>
+
       <section id="tab3View" class="hidden space-y-5">
         <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm space-y-4">
           <div class="flex flex-wrap justify-between items-start gap-3">
             <div>
-              <h3 class="text-base font-bold text-gray-900">Attendance & OT Ledger</h3>
-              <p id="ledgerSubtitle" class="text-xs text-gray-500">View and export records.</p>
+              <h3 class="text-base font-bold text-gray-900">Attendance Ledger & OT Summary</h3>
+              <p id="ledgerSubtitle" class="text-xs text-gray-500">Individual attendance and overtime.</p>
             </div>
-            
-            <!-- Store Filter (Admin/CEO) -->
+
             <div id="storeFilterContainer" class="flex items-center gap-2">
-              <label class="text-xs font-semibold text-gray-600">Filter Store:</label>
+              <label class="text-xs font-semibold text-gray-600">Store Filter:</label>
               <select id="storeFilterSelect" class="bg-gray-50 border border-gray-300 rounded-xl px-3 py-1.5 text-xs font-semibold">
                 <option value="ALL">All Stores</option>
               </select>
@@ -152,18 +251,27 @@
             </div>
           </div>
 
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="bg-green-50 border border-green-200 rounded-xl p-3.5">
+              <p class="text-[10px] font-bold text-green-700 uppercase">Total Present</p>
+              <p id="ledgerPresentCount" class="text-xl font-bold text-green-800 mt-1">0</p>
+            </div>
+            <div class="bg-amber-50 border border-amber-200 rounded-xl p-3.5">
+              <p class="text-[10px] font-bold text-amber-700 uppercase">Approved OT</p>
+              <p id="ledgerApprovedOtCount" class="text-xl font-bold text-amber-800 mt-1">0h</p>
+            </div>
+          </div>
+
           <div class="overflow-x-auto">
             <table class="w-full text-left text-xs">
               <thead class="bg-gray-50 text-gray-900 font-bold uppercase">
                 <tr>
-                  <th class="py-2.5 px-3">EMP ID</th>
-                  <th class="py-2.5 px-3">NAME</th>
+                  <th class="py-2.5 px-3">DATE</th>
+                  <th class="py-2.5 px-3">EMP</th>
                   <th class="py-2.5 px-3">STORE</th>
-                  <th class="py-2.5 px-3">PRESENT</th>
-                  <th class="py-2.5 px-3">WEEK OFF</th>
-                  <th class="py-2.5 px-3">LEAVE</th>
-                  <th class="py-2.5 px-3">ABSENT</th>
-                  <th class="py-2.5 px-3">TOTAL OT</th>
+                  <th class="py-2.5 px-3">STATUS</th>
+                  <th class="py-2.5 px-3">WORKING HRS</th>
+                  <th class="py-2.5 px-3">RAW OT</th>
                   <th class="py-2.5 px-3">APPROVED OT</th>
                 </tr>
               </thead>
@@ -173,43 +281,73 @@
         </div>
       </section>
 
-      <!-- TAB 5: Access Control -->
-      <section id="tab5View" class="hidden space-y-6">
-        <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm space-y-4">
-          <h3 class="text-base font-bold text-gray-900">Role-Wise Access Control</h3>
-          <div id="rbacMatrixContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2"></div>
+      <section id="tab4View" class="hidden space-y-6">
+        <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm space-y-3">
+          <p class="text-[11px] font-bold text-orange-600 tracking-wider">AUTOMATED SELF-TEST SUITE</p>
+          <button id="runTestsBtn" type="button" class="py-2.5 px-4 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold transition">Run Self-Tests</button>
+          <div id="testResults" class="hidden mt-3 p-3 bg-gray-50 rounded-xl text-xs font-mono text-gray-700"></div>
+        </div>
+        <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm space-y-3">
+          <div class="flex flex-wrap justify-between items-center gap-2">
+            <p class="text-[11px] font-bold text-orange-600 tracking-wider">MONITORING, AUDIT LOG & ROLLBACK</p>
+            <div class="flex gap-2">
+              <button id="saveSnapshotBtn" type="button" class="py-1.5 px-3 rounded-xl bg-slate-900 text-white text-xs font-semibold">Save Snapshot</button>
+              <button id="rollbackBtn" type="button" class="py-1.5 px-3 rounded-xl bg-amber-500 text-white text-xs font-semibold">Rollback State</button>
+            </div>
+          </div>
+          <div id="auditLogBox" class="bg-slate-900 text-green-400 p-4 rounded-xl h-48 overflow-y-auto font-mono text-xs space-y-1"></div>
         </div>
       </section>
 
+      <section id="tab5View" class="hidden space-y-6">
+        <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-base font-bold text-gray-900">Role-Wise Access Control</h3>
+            </div>
+            <div class="flex items-center gap-2">
+              <select id="rbacRoleSelect" class="bg-gray-50 border border-gray-300 rounded-xl px-3 py-2 text-xs font-semibold"></select>
+              <button id="saveRbacBtn" type="button" class="px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold transition">Save Access</button>
+            </div>
+          </div>
+          <div id="rbacMatrixContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2"></div>
+        </div>
+      </section>
     </div>
   </main>
 
   <script>
-    // Simplified Global State
     let state = {
       currentUser: null,
+      lastGpsDistanceM: null,
+      checkInDate: '',
+      checkInTime: '',
+      workingSeconds: 0,
+      timerInterval: null,
       employees: [
-        { id: 'Sam-admin', name: 'Samuel James', role: 'Admin / Ops Lead', storeCode: 'TBT5', wo: 'Sun', pin: 'admin' },
-        { id: 'CEO-001', name: 'Executive Officer', role: 'CEO', storeCode: 'ALL', wo: 'Sun', pin: 'ceo' },
-        { id: 'MGR-001', name: 'Vikram M', role: 'Store manager', storeCode: 'TBT5', wo: 'Sun', pin: 'mgr' },
-        { id: 'EMP-001', name: 'Ravi Kumar', role: 'Employee', storeCode: 'TBT5', wo: 'Sun', pin: '1234' }
+        { id: 'Sam-admin', name: 'Samuel James', mobile: '', role: 'Admin / Ops Lead', storeCode: 'TBT5', wo: 'Sun', pin: 'Saml@007', photo: '' },
+        { id: 'CEO-001', name: 'Executive Officer', mobile: '', role: 'CEO', storeCode: 'ALL', wo: 'Sun', pin: '1234', photo: '' },
+        { id: 'EMP-001', name: 'Ravi Kumar', mobile: '', role: 'Employee', storeCode: 'TBT5', wo: 'Sun', pin: '1234', photo: '' },
+        { id: 'EMP-002', name: 'Anitha S', mobile: '', role: 'Employee', storeCode: 'TBT5', wo: 'Sun', pin: '1234', photo: '' },
+        { id: 'EMP-003', name: 'Vikram M', mobile: '', role: 'Store manager', storeCode: 'TBT5', wo: 'Sun', pin: '1234', photo: '' }
       ],
       stores: [
         { id: 'store_1', code: 'TBT5', coords: '12.971599, 77.594566', radius: 200 },
         { id: 'store_2', code: 'WHL2', coords: '12.935242, 77.624481', radius: 200 }
       ],
       attendanceLogs: [
-        { date: '2026-12-30', empId: 'EMP-001', empName: 'Ravi Kumar', storeCode: 'TBT5', status: 'Present', checkInTime: '08:00:00', checkOutTime: '19:00:00', workingSeconds: 39600, otSeconds: 3600, otApproved: false }
+        { date: new Date().toISOString().slice(0,10), empId: 'EMP-001', empName: 'Ravi Kumar', storeCode: 'TBT5', status: 'Present', checkInTime: '08:00:00', checkOutTime: '19:00:00', workingSeconds: 39600, otApproved: false }
       ],
       rbac: {
-        'Admin / Ops Lead': { tab1: true, tab2: true, tab3: true, tab5: true },
-        'CEO': { tab1: false, tab2: false, tab3: true, tab5: false }, // CEO only views Ledger/Exports
-        'Store manager': { tab1: true, tab2: false, tab3: true, tab5: false },
-        'Employee': { tab1: true, tab2: false, tab3: false, tab5: false }
+        'Admin / Ops Lead': { tab1: true, tab2: true, tab3: true, tab4: true, tab5: true },
+        'CEO': { tab1: false, tab2: false, tab3: true, tab4: false, tab5: false },
+        'Store manager': { tab1: true, tab2: true, tab3: true, tab4: false, tab5: false },
+        'Employee': { tab1: true, tab2: false, tab3: false, tab4: false, tab5: false }
       }
     };
 
-    // Helper to check permissions
+    const ROLES = ['Admin / Ops Lead', 'CEO', 'Store manager', 'Employee'];
+
     function can(tabKey) {
       if (!state.currentUser) return false;
       if (state.currentUser.role === 'Admin / Ops Lead') return true;
@@ -217,29 +355,21 @@
       return Boolean(rolePerms[tabKey]);
     }
 
-    // Role Layout Application (Crucial for Admin masking)
-    function applyUserRoleLayout() {
+    function applyRoleAccessUI() {
       const user = state.currentUser;
-      const isEmployeeOrMgr = user.role !== 'Admin / Ops Lead' && user.role !== 'CEO';
+      const isAdmin = user.role === 'Admin / Ops Lead';
       
-      // Hide/Show Admin Actions
-      document.getElementById('employeeActions').classList.toggle('hidden', user.role === 'Admin / Ops Lead');
-      document.getElementById('employeeKpis').classList.toggle('hidden', user.role === 'Admin / Ops Lead' || user.role === 'CEO');
+      document.getElementById('employeeActionsSection').classList.toggle('hidden', isAdmin);
+      document.getElementById('adminEmpFormSection').classList.toggle('hidden', !isAdmin);
+      document.getElementById('otApprovalSection').classList.toggle('hidden', user.role !== 'Store manager' && !isAdmin);
       document.getElementById('storeFilterContainer').classList.toggle('hidden', user.role === 'Employee');
-      document.getElementById('otApprovalSection').classList.toggle('hidden', user.role !== 'Store manager' && user.role !== 'Admin / Ops Lead');
 
       document.querySelectorAll('.tab-btn').forEach(btn => {
         const tabKey = btn.dataset.tab;
         btn.classList.toggle('hidden', !can(tabKey));
       });
-      
-      document.getElementById('roleBadge').textContent = user.role;
-      updateStoreFilter();
-      updateLedger();
-      updatePendingOt();
     }
 
-    // Login Handler
     document.getElementById('loginForm').addEventListener('submit', (e) => {
       e.preventDefault();
       const id = document.getElementById('loginIdInput').value.trim();
@@ -254,52 +384,65 @@
       document.getElementById('dashboardView').classList.remove('hidden');
       document.getElementById('logoutBtn').classList.remove('hidden');
       document.getElementById('welcomeHeading').textContent = `Hi, ${user.name} 👋`;
+      document.getElementById('roleBadge').textContent = user.role;
 
-      applyUserRoleLayout();
+      initRbacUI();
+      applyRoleAccessUI();
+      renderStores();
+      updateStoreFilter();
+      renderLedger();
     });
 
-    // Logout
     document.getElementById('logoutBtn').addEventListener('click', () => {
       state.currentUser = null;
+      if (state.timerInterval) clearInterval(state.timerInterval);
       document.getElementById('loginView').classList.remove('hidden');
       document.getElementById('navBar').classList.add('hidden');
       document.getElementById('dashboardView').classList.add('hidden');
       document.getElementById('logoutBtn').classList.add('hidden');
     });
 
-    // STORE FORM SUBMIT (COORDINATES FIX)
+    function calculateOt(workingSeconds) {
+      const threshold = 32400; // 9 hours
+      if (workingSeconds > threshold) {
+        return Math.floor((workingSeconds - threshold));
+      }
+      return 0;
+    }
+
     document.getElementById('storeForm').addEventListener('submit', (e) => {
       e.preventDefault();
-      const code = document.getElementById('storeCodeInput').value.trim();
+      const code = document.getElementById('storeCodeInput').value.trim().toUpperCase();
       const coords = document.getElementById('storeCoordsInput').value.trim();
       const radius = Number(document.getElementById('storeRadiusInput').value || 200);
 
-      // Fix: Ensure we update existing or push new correctly, preventing overwrite loops
-      const existingIdx = state.stores.findIndex(s => s.code.toLowerCase() === code.toLowerCase());
+      const existingIdx = state.stores.findIndex(s => s.code.toUpperCase() === code);
       if (existingIdx >= 0) {
-        state.stores[existingIdx] = { ...state.stores[existingIdx], coords, radius };
+        state.stores[existingIdx].coords = coords;
+        state.stores[existingIdx].radius = radius;
       } else {
         state.stores.push({ id: 's_' + Date.now(), code, coords, radius });
       }
 
       e.target.reset();
-      updateStoresDisplay();
+      renderStores();
       updateStoreFilter();
       alert(`Saved coordinates for store ${code}`);
     });
 
-    function updateStoresDisplay() {
-      const container = document.getElementById('storesDisplay');
+    function renderStores() {
+      const container = document.getElementById('storesList');
+      if (!container) return;
       container.innerHTML = state.stores.map(st => `
-        <div class="flex items-center justify-between p-2 bg-gray-50 rounded-xl">
-          <div><span class="font-bold text-orange-600">${st.code}</span> • Coord: ${st.coords}</div>
+        <div class="flex items-center justify-between p-2.5 bg-gray-50 rounded-xl text-xs">
+          <div><span class="font-bold text-orange-600">${st.code}</span> • <span class="text-gray-500">${st.coords} (${st.radius}m)</span></div>
         </div>
       `).join('');
     }
 
-    // Filter Logic
     function updateStoreFilter() {
       const select = document.getElementById('storeFilterSelect');
+      if (!select) return;
       const currentVal = select.value;
       select.innerHTML = '<option value="ALL">All Stores</option>';
       state.stores.forEach(st => {
@@ -308,76 +451,72 @@
       if (currentVal !== 'ALL') select.value = currentVal;
     }
 
-    document.getElementById('storeFilterSelect').addEventListener('change', updateLedger);
+    document.getElementById('storeFilterSelect')?.addEventListener('change', renderLedger);
 
-    // Ledger Summary (Overtime Logic)
-    function updateLedger() {
+    function renderLedger() {
       const tbody = document.getElementById('ledgerTableBody');
-      const filterStore = document.getElementById('storeFilterSelect').value;
+      const filterStore = document.getElementById('storeFilterSelect')?.value || 'ALL';
       if (!tbody) return;
 
       tbody.innerHTML = '';
-      state.employees.forEach(emp => {
-        // CEO sees all, Mgr/Admin see store-based (or all), Employee sees own
-        if (state.currentUser.role === 'Employee' && state.currentUser.id !== emp.id) return;
-        if (filterStore !== 'ALL' && emp.storeCode !== filterStore && state.currentUser.role !== 'CEO') return;
+      let totalPresent = 0;
+      let totalApprovedOtSec = 0;
 
-        const empLogs = state.attendanceLogs.filter(log => log.empId === emp.id);
-        let present = 0, wo = 0, leave = 0, absent = 0;
-        let totalOtSeconds = 0;
-        let approvedOtSeconds = 0;
+      state.attendanceLogs.forEach(log => {
+        if (state.currentUser.role === 'Employee' && state.currentUser.id !== log.empId) return;
+        if (filterStore !== 'ALL' && log.storeCode !== filterStore && state.currentUser.role !== 'CEO') return;
 
-        empLogs.forEach(log => {
-          if (log.status === 'Present') present++;
-          if (log.status === 'Week Off') wo++;
-          if (log.status === 'Leave') leave++;
-          if (log.status === 'Absent') absent++;
-          
-          totalOtSeconds += (log.otSeconds || 0);
-          if (log.otApproved) approvedOtSeconds += (log.otSeconds || 0);
-        });
+        const rawOtSec = calculateOt(log.workingSeconds);
+        const approvedOtSec = log.otApproved ? rawOtSec : 0;
 
-        const formatSec = (sec) => {
-          const hrs = (sec / 3600).toFixed(1);
-          return `${hrs} hrs`;
+        if (log.status === 'Present') totalPresent++;
+        totalApprovedOtSec += approvedOtSec;
+
+        const formatHms = (sec) => {
+          const h = Math.floor(sec / 3600);
+          const m = Math.floor((sec % 3600) / 60);
+          return `${String(h).padStart(2, '0')}h ${String(m).padStart(2, '0')}m`;
         };
 
         tbody.innerHTML += `
           <tr>
-            <td class="py-2.5 px-3 font-semibold">${emp.id}</td>
-            <td class="py-2.5 px-3">${emp.name}</td>
-            <td class="py-2.5 px-3">${emp.storeCode}</td>
-            <td class="py-2.5 px-3 text-green-600 font-bold">${present}</td>
-            <td class="py-2.5 px-3 text-slate-500">${wo}</td>
-            <td class="py-2.5 px-3 text-amber-600">${leave}</td>
-            <td class="py-2.5 px-3 text-red-500 font-bold">${absent}</td>
-            <td class="py-2.5 px-3 font-mono text-amber-600">${formatSec(totalOtSeconds)}</td>
-            <td class="py-2.5 px-3 font-mono text-green-600 font-bold">${formatSec(approvedOtSeconds)}</td>
+            <td class="py-2.5 px-3 font-semibold">${log.date}</td>
+            <td class="py-2.5 px-3">${log.empName}</td>
+            <td class="py-2.5 px-3">${log.storeCode}</td>
+            <td class="py-2.5 px-3">${log.status}</td>
+            <td class="py-2.5 px-3 font-mono text-orange-600">${formatHms(log.workingSeconds)}</td>
+            <td class="py-2.5 px-3 font-mono text-amber-600">${rawOtSec > 0 ? formatHms(rawOtSec) : '0h 00m'}</td>
+            <td class="py-2.5 px-3 font-mono text-green-600 font-bold">${approvedOtSec > 0 ? formatHms(approvedOtSec) : '0h'}</td>
           </tr>
         `;
       });
+
+      document.getElementById('ledgerPresentCount').textContent = totalPresent;
+      document.getElementById('ledgerApprovedOtCount').textContent = `${Math.floor(totalApprovedOtSec / 3600)}h`;
     }
 
-    // Overtime Approval UI
     function updatePendingOt() {
       const list = document.getElementById('pendingOtList');
       if (!list) return;
 
-      const pending = state.attendanceLogs.filter(log => log.otSeconds > 0 && !log.otApproved);
+      const pending = state.attendanceLogs.filter(log => calculateOt(log.workingSeconds) > 0 && !log.otApproved);
       if (pending.length === 0) {
         list.innerHTML = '<p class="py-2 text-gray-400 italic">No pending OT approvals.</p>';
         return;
       }
 
-      list.innerHTML = pending.map(log => `
-        <div class="py-3 flex items-center justify-between">
-          <div>
-            <p class="font-bold text-gray-700">${log.empName} (${log.empId})</p>
-            <p class="text-[10px] text-gray-400">Date: ${log.date} • OT: ${(log.otSeconds/3600).toFixed(1)} hrs</p>
+      list.innerHTML = pending.map(log => {
+        const rawOtHrs = (calculateOt(log.workingSeconds) / 3600).toFixed(1);
+        return `
+          <div class="py-3 flex items-center justify-between">
+            <div>
+              <p class="font-bold text-gray-700">${log.empName} (${log.empId})</p>
+              <p class="text-[10px] text-gray-400">Date: ${log.date} • Raw OT: ${rawOtHrs} hrs</p>
+            </div>
+            <button onclick="approveOt('${log.date}', '${log.empId}')" class="px-3 py-1 bg-green-500 text-white rounded-lg text-xs font-bold hover:bg-green-600">Approve</button>
           </div>
-          <button onclick="approveOt('${log.date}', '${log.empId}')" class="px-3 py-1 bg-green-500 text-white rounded-lg text-xs font-bold hover:bg-green-600">Approve</button>
-        </div>
-      `).join('');
+        `;
+      }).join('');
     }
 
     window.approveOt = function(date, empId) {
@@ -385,46 +524,84 @@
       if (log) {
         log.otApproved = true;
         updatePendingOt();
-        updateLedger();
+        renderLedger();
         alert('OT Approved and credited to summary.');
       }
     };
 
-    // CSV Export
-    document.getElementById('exportCsvBtn').addEventListener('click', () => {
-      let csv = 'Emp ID,Name,Store,Present,WO,Leave,Absent,Total OT,Approved OT\n';
-      // Append table rows to CSV
-      alert('CSV Exported');
+    function initRbacUI() {
+      const select = document.getElementById('rbacRoleSelect');
+      if (!select) return;
+      select.innerHTML = ROLES.filter(r => r !== 'Admin / Ops Lead').map(r => `<option value="${r}">${r}</option>`).join('');
+      renderRbacMatrix();
+    }
+
+    function renderRbacMatrix() {
+      const select = document.getElementById('rbacRoleSelect');
+      const container = document.getElementById('rbacMatrixContainer');
+      if (!select || !container) return;
+      const role = select.value;
+      const perms = state.rbac[role] || state.rbac['Employee'];
+      container.innerHTML = [
+        { key: 'tab1', label: 'Attendance Tab' },
+        { key: 'tab2', label: 'Roster & Stores Tab' },
+        { key: 'tab3', label: 'Ledger Tab' },
+        { key: 'tab4', label: 'System Tab' },
+        { key: 'tab5', label: 'Access Control Tab' }
+      ].map(def => `
+        <label class="flex items-center justify-between p-3 bg-gray-50 border border-gray-200 rounded-xl text-xs cursor-pointer">
+          <span class="font-semibold text-gray-800">${def.label}</span>
+          <input type="checkbox" data-perm="${def.key}" ${perms[def.key] ? 'checked' : ''} class="w-4 h-4 rounded border-gray-300 text-orange-600 focus:ring-orange-500" />
+        </label>
+      `).join('');
+    }
+
+    document.getElementById('rbacRoleSelect')?.addEventListener('change', renderRbacMatrix);
+
+    document.getElementById('saveRbacBtn')?.addEventListener('click', () => {
+      const role = document.getElementById('rbacRoleSelect').value;
+      const nextPerms = {};
+      document.querySelectorAll('#rbacMatrixContainer input[type="checkbox"]').forEach(cb => {
+        nextPerms[cb.dataset.perm] = cb.checked;
+      });
+      state.rbac[role] = nextPerms;
+      applyRoleAccessUI();
+      alert(`Access updated for ${role}.`);
     });
 
-    // Check-In Simulation (Overtime Trigger)
-    document.getElementById('checkInBtn').addEventListener('click', () => {
-      // Logic for > 9 hrs shift
+    document.getElementById('checkInBtn')?.addEventListener('click', () => {
       document.getElementById('kpiStatus').textContent = 'Present (Checked In)';
     });
 
-    document.getElementById('checkOutBtn').addEventListener('click', () => {
+    document.getElementById('checkOutBtn')?.addEventListener('click', () => {
+      if (!state.currentUser) return;
       document.getElementById('kpiStatus').textContent = 'Checked Out';
-      // Simulate Overtime generation
       state.attendanceLogs.push({
         date: new Date().toISOString().slice(0, 10),
         empId: state.currentUser.id,
         empName: state.currentUser.name,
         storeCode: state.currentUser.storeCode,
         status: 'Present',
-        checkInTime: '08:00',
-        checkOutTime: '20:00',
-        workingSeconds: 43200, // 12 hours
-        otSeconds: 3600, // 1 hour OT
+        checkInTime: '08:00:00',
+        checkOutTime: '20:00:00',
+        workingSeconds: 43200,
         otApproved: false
       });
-      document.getElementById('kpiOt').textContent = '01 hrs';
+      document.getElementById('kpiOt').textContent = '03h 00m';
       updatePendingOt();
+      renderLedger();
       alert('Shift ended. OT logged for approval.');
     });
 
-    // Initial setup
-    updateStoresDisplay();
+    document.getElementById('fillCurrentGpsBtn')?.addEventListener('click', () => {
+      if (!navigator.geolocation) return alert('No GPS support.');
+      navigator.geolocation.getCurrentPosition((pos) => {
+        document.getElementById('storeCoordsInput').value = `${pos.coords.latitude.toFixed(6)}, ${pos.coords.longitude.toFixed(6)}`;
+      });
+    });
+
+    renderStores();
+    updateStoreFilter();
   </script>
 </body>
 </html>
