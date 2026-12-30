@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#F4F6F9" />
-  <title>Hanumat Logistics — Employee Attendance System</title>
+  <title>Hanumant Logistics — Employee Attendance System</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; background-color: #F4F6F9; color: #1F2937; }
@@ -12,11 +12,34 @@
   </style>
 </head>
 <body class="min-h-screen pb-16">
-  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-gray-200 px-4 py-3">
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-gray-200 px-4 py-2.5">
     <div class="max-w-4xl mx-auto flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <!-- Put your uploaded logo image (1000555012.png) in the same GitHub folder as this HTML file -->
-        <img src="1000555012.png" alt="Hanumat Logistics — Speed Reliable Strength" class="h-10 w-auto object-contain shrink-0" />
+      <div class="flex items-center min-w-0">
+        <!-- Embedded Hanumant Logistics Vector Logo (No external file needed) -->
+        <svg class="h-10 sm:h-11 w-auto shrink-0" viewBox="0 0 640 165" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hanumant Logistics — Speed Reliable Strength">
+          <!-- Top Red Curved Arch -->
+          <path d="M22 36 C56 16, 108 16, 142 36 L146 48 C110 28, 54 28, 18 48 Z" fill="#EE2424"/>
+          <!-- Dark Navy Shield Outline -->
+          <path d="M14 55 C54 34, 110 34, 150 55 C151 98, 134 134, 82 156 C30 134, 13 98, 14 55 Z" stroke="#1E354D" stroke-width="6.5" fill="#FFFFFF" stroke-linejoin="round"/>
+          <!-- Inner Red & Navy Shield Accent Lines -->
+          <path d="M22 60 C54 44, 110 44, 142 60" stroke="#EE2424" stroke-width="2.5" stroke-linecap="round"/>
+          <!-- Bold Italic H (Red) -->
+          <path d="M46 54 H63 L58 76 H81 L86 54 H103 L90 112 H73 L78 89 H55 L50 112 H33 Z" fill="#EE2424"/>
+          <!-- Bold Italic L (Dark Navy) -->
+          <path d="M107 54 H124 L114 98 H142 L139 112 H94 Z" fill="#1E354D"/>
+          <!-- Highway Road Mask & Stripes at Bottom of Shield -->
+          <path d="M46 135 C64 114, 92 103, 132 101 C106 112, 84 127, 74 150 L62 145 C68 128, 84 115, 108 106 C84 111, 66 122, 53 140 Z" fill="#1E354D"/>
+          <path d="M84 148 C88 128, 104 113, 135 104 C112 116, 98 131, 95 144 Z" fill="#EE2424"/>
+          <path d="M68 136 L74 127 M78 122 L85 115 M90 111 L98 107" stroke="#1E354D" stroke-width="3.2" stroke-linecap="round"/>
+          <!-- Vertical Divider Line -->
+          <rect x="172" y="16" width="4" height="134" rx="2" fill="#1E354D"/>
+          <!-- HANUMAT (Red) -->
+          <text x="196" y="72" fill="#EE2424" font-family="'Arial Black', 'Inter', sans-serif" font-weight="900" font-size="64" letter-spacing="1.5">HANUMAT</text>
+          <!-- LOGISTICS (Dark Navy) -->
+          <text x="196" y="128" fill="#1E354D" font-family="'Arial Black', 'Inter', sans-serif" font-weight="900" font-size="56" letter-spacing="1.5">LOGISTICS</text>
+          <!-- SPEED   RELIABLE   STRENGTH -->
+          <text x="198" y="152" fill="#1E354D" font-family="'Inter', Arial, sans-serif" font-weight="800" font-size="18.5" letter-spacing="2.2">SPEED &#160;&#160;RELIABLE &#160;&#160;STRENGTH</text>
+        </svg>
       </div>
       <div class="flex items-center gap-2 shrink-0">
         <span id="syncStatusBadge" class="px-2.5 py-1 rounded-full bg-gray-100 text-gray-700 text-[10px] font-bold">Sheets: Ready</span>
@@ -34,8 +57,21 @@
 
   <main class="max-w-4xl mx-auto px-4 pt-5 space-y-6">
     <section id="loginView" class="bg-white border border-gray-200 rounded-2xl p-6 space-y-4 max-w-md mx-auto shadow-sm">
-      <div class="flex flex-col items-center space-y-2">
-        <img src="1000555012.png" alt="Hanumat Logistics — Speed Reliable Strength" class="h-16 w-auto object-contain" />
+      <div class="flex flex-col items-center pt-1 pb-1">
+        <svg class="h-16 w-auto max-w-full" viewBox="0 0 640 165" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hanumant Logistics — Speed Reliable Strength">
+          <path d="M22 36 C56 16, 108 16, 142 36 L146 48 C110 28, 54 28, 18 48 Z" fill="#EE2424"/>
+          <path d="M14 55 C54 34, 110 34, 150 55 C151 98, 134 134, 82 156 C30 134, 13 98, 14 55 Z" stroke="#1E354D" stroke-width="6.5" fill="#FFFFFF" stroke-linejoin="round"/>
+          <path d="M22 60 C54 44, 110 44, 142 60" stroke="#EE2424" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M46 54 H63 L58 76 H81 L86 54 H103 L90 112 H73 L78 89 H55 L50 112 H33 Z" fill="#EE2424"/>
+          <path d="M107 54 H124 L114 98 H142 L139 112 H94 Z" fill="#1E354D"/>
+          <path d="M46 135 C64 114, 92 103, 132 101 C106 112, 84 127, 74 150 L62 145 C68 128, 84 115, 108 106 C84 111, 66 122, 53 140 Z" fill="#1E354D"/>
+          <path d="M84 148 C88 128, 104 113, 135 104 C112 116, 98 131, 95 144 Z" fill="#EE2424"/>
+          <path d="M68 136 L74 127 M78 122 L85 115 M90 111 L98 107" stroke="#1E354D" stroke-width="3.2" stroke-linecap="round"/>
+          <rect x="172" y="16" width="4" height="134" rx="2" fill="#1E354D"/>
+          <text x="196" y="72" fill="#EE2424" font-family="'Arial Black', 'Inter', sans-serif" font-weight="900" font-size="64" letter-spacing="1.5">HANUMAT</text>
+          <text x="196" y="128" fill="#1E354D" font-family="'Arial Black', 'Inter', sans-serif" font-weight="900" font-size="56" letter-spacing="1.5">LOGISTICS</text>
+          <text x="198" y="152" fill="#1E354D" font-family="'Inter', Arial, sans-serif" font-weight="800" font-size="18.5" letter-spacing="2.2">SPEED &#160;&#160;RELIABLE &#160;&#160;STRENGTH</text>
+        </svg>
       </div>
       <div class="text-center space-y-1">
         <h2 class="text-lg font-bold text-gray-900">Sign In</h2>
@@ -62,7 +98,7 @@
         <div class="bg-gradient-to-r from-gray-900 via-gray-800 to-orange-600 text-white rounded-2xl p-5 shadow-md flex items-center justify-between">
           <div>
             <h2 id="welcomeHeading" class="text-base font-bold">Hi, Employee 👋</h2>
-            <p class="text-xs text-gray-300 mt-0.5">Hanumat Logistics • Google Sheets Sync Enabled.</p>
+            <p class="text-xs text-gray-300 mt-0.5">Hanumant Logistics • Google Sheets Sync Enabled.</p>
           </div>
           <span class="px-3 py-1 rounded-full bg-black/40 backdrop-blur text-[11px] font-semibold tracking-wider text-orange-300 border border-orange-500/30">Attendance Active</span>
         </div>
@@ -267,7 +303,7 @@
 
         <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm space-y-4">
           <div class="flex justify-between items-center">
-            <h3 class="text-base font-bold text-gray-900">Hanumat Logistics Roster</h3>
+            <h3 class="text-base font-bold text-gray-900">Hanumant Logistics Roster</h3>
             <span id="rosterCountBadge" class="px-2.5 py-1 rounded-full bg-orange-100 text-orange-700 text-xs font-bold">11 Members</span>
           </div>
           <div class="overflow-x-auto">
