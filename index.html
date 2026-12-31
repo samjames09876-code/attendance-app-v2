@@ -427,6 +427,7 @@
 
   <script>
     let noticeTimeout;
+    function hlDay() { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
     function showNotice(message) {
       const notice = document.getElementById('appNotice');
       notice.textContent = String(message);
@@ -587,7 +588,7 @@
       storeCoords: { lat: 12.971599, lng: 77.594566, radius: 200 },
       attendanceLogs: [],
       employees: [
-        { id: 'Sam-admin', name: 'Samuel James', mobile: '', role: 'Admin / Ops Lead', storeCode: 'TBT5', wo: 'Sun', pin: 'Saml@007', photo: '' },
+        { id: 'Sam-admin', name: 'Samuel James', mobile: '', role: 'Admin / Ops Lead', storeCode: 'TBT5', wo: 'Sun', pin: 'a13fda5cf419f17ac2d0c849eae5ea265a92922e1665c52e10ce9f8dac8cda28', photo: '' },
         { id: 'EMP-001', name: 'Ravi Kumar', mobile: '', role: 'Employee', storeCode: 'TBT5', wo: 'Sun', pin: '1234', photo: '' },
         { id: 'EMP-002', name: 'Anitha S', mobile: '', role: 'Employee', storeCode: 'TBT5', wo: 'Sun', pin: '1234', photo: '' },
         { id: 'EMP-003', name: 'Vikram M', mobile: '', role: 'Store manager', storeCode: 'TBT5', wo: 'Sun', pin: '1234', photo: '' },
@@ -644,7 +645,7 @@
           };
         }).filter(e => e.id);
         if (!state.employees.some(e => normalizeId(e.id) === 'sam-admin')) {
-          state.employees.unshift({ id: 'Sam-admin', name: 'Samuel James', mobile: '', role: 'Admin / Ops Lead', storeCode: 'TBT5', wo: 'Sun', pin: 'Saml@007', photo: '' });
+          state.employees.unshift({ id: 'Sam-admin', name: 'Samuel James', mobile: '', role: 'Admin / Ops Lead', storeCode: 'TBT5', wo: 'Sun', pin: 'a13fda5cf419f17ac2d0c849eae5ea265a92922e1665c52e10ce9f8dac8cda28', photo: '' });
         }
         saveEmployeesCache(state.employees);
       }
@@ -909,7 +910,7 @@
       if (document.getElementById('step2Badge').textContent !== 'Unlocked') return alert('Complete Step 2 (Bot Challenge)');
       if (parseInt(ans, 10) !== window.captchaAns || !window.hlFaceOk) return alert('Bot Challenge Failed');
       const now = new Date();
-      state.checkInDate = now.toISOString().slice(0, 10);
+      state.checkInDate = hlDay();
       state.checkInTime = now.toLocaleTimeString();
       state.workingSeconds = 0;
       document.getElementById('kpiStatus').textContent = 'Present (Checked In)';
@@ -1160,7 +1161,7 @@
       if (!user) return { rows: [], counts: { present: 0, absent: 0, wo: 0, leave: 0 } };
       const [year, month] = monthStr.split('-').map(Number);
       const daysInMonth = new Date(year, month, 0).getDate();
-      const todayStr = new Date().toISOString().slice(0, 10);
+      const todayStr = hlDay().slice(0, 10);
       const woDay = String(user.wo || 'Sun').slice(0, 3).toLowerCase();
       const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
       const logByDate = new Map();
@@ -1198,7 +1199,7 @@
       const monthInput = document.getElementById('ledgerMonthInput');
       const subtitle = document.getElementById('ledgerSubtitle');
       if (!tbody || !state.currentUser) return;
-      if (!monthInput.value) monthInput.value = new Date().toISOString().slice(0, 7);
+      if (!monthInput.value) monthInput.value = hlDay().slice(0, 7);
       const { rows, counts } = getUserMonthRows(state.currentUser, monthInput.value);
       subtitle.textContent = `${state.currentUser.name} (${state.currentUser.id}) • Weekly Off: ${state.currentUser.wo || 'Sun'}`;
       document.getElementById('ledgerPresentCount').textContent = String(counts.present);
@@ -1230,7 +1231,7 @@
       if (!can('exportCsv')) return alert('Access denied.');
       const user = state.currentUser;
       if (!user) return;
-      const monthVal = document.getElementById('ledgerMonthInput')?.value || new Date().toISOString().slice(0, 7);
+      const monthVal = document.getElementById('ledgerMonthInput')?.value || hlDay().slice(0, 7);
       const { rows } = getUserMonthRows(user, monthVal);
       let csv = 'Date,Day,Employee ID,Employee Name,Status,Login Time,Logout Time,Working Hours\n';
       rows.forEach(r => {
@@ -1382,7 +1383,7 @@
   const seesAll = () => isAdminUser() || isCeo();
   function ledgerData() {
     const me = state.currentUser;
-    const month = $('ledgerMonthInput').value || new Date().toISOString().slice(0, 7);
+    const month = $('ledgerMonthInput').value || hlDay().slice(0, 7);
     let users = [me];
     if (seesAll() || (isManager() && filter.value !== 'ME')) {
       const store = isManager() ? code(me.storeCode) : filter.value;
@@ -1411,7 +1412,7 @@
   renderLedger = () => {
     const me = state.currentUser;
     if (!me) return;
-    if (!$('ledgerMonthInput').value) $('ledgerMonthInput').value = new Date().toISOString().slice(0, 7);
+    if (!$('ledgerMonthInput').value) $('ledgerMonthInput').value = hlDay().slice(0, 7);
     const chosen = filter.value;
     const options = seesAll()
       ? [['ALL', 'All stores'], ...[...new Set([...state.stores, ...state.employees].map(x => code(x.code || x.storeCode)).filter(Boolean))].map(c => [c, c])]
@@ -1471,7 +1472,7 @@
   const KEY = 'hl_manual_v1';
   const $ = id => document.getElementById(id);
   const read = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
-  const today = () => new Date().toISOString().slice(0, 10);
+  const today = () => hlDay().slice(0, 10);
   const box = (title, body) => `<div class="bg-white border border-gray-200 rounded-2xl p-4 shadow-sm space-y-3"><h3 class="text-sm font-bold text-gray-900">${title}</h3>${body}</div>`;
   const field = 'bg-gray-50 border border-gray-300 rounded-xl px-3 py-2 text-xs w-full';
   const btn = 'w-full py-2.5 rounded-xl bg-orange-600 text-white text-xs font-bold';
@@ -1596,7 +1597,7 @@
   const $ = id => document.getElementById(id);
   const role = () => String(state.currentUser?.role || '').trim().toLowerCase();
   const boss = () => !!state.currentUser && (isAdminUser() || role() === 'ceo');
-  const day = () => new Date().toISOString().slice(0, 10);
+  const day = () => hlDay().slice(0, 10);
   const month = () => $('ledgerMonthInput').value || day().slice(0, 7);
   const approvals = () => { try { return JSON.parse(localStorage.getItem('hl_ot_approvals_v1')) || {}; } catch { return {}; } };
   const card = 'bg-white border border-gray-200 rounded-2xl p-4 shadow-sm space-y-3';
@@ -1668,12 +1669,13 @@
   document.body.append(gate);
   async function checkPin() {
     const u = state.currentUser;
-    gate.classList.toggle('hidden', !u || !(u.pin === '1234' || u.pin === await hashPinSha256('1234', u.id)));
+    gate.classList.toggle('hidden', !u || !(window.hlWeak || u.pin === '1234' || u.pin === await hashPinSha256('1234', u.id)));
   }
   gate.firstChild.addEventListener('submit', async e => {
     e.preventDefault();
     const [a, b] = [...e.target.querySelectorAll('input')].map(i => i.value.trim()), u = state.currentUser;
-    if (a.length < 4 || a === '1234' || a !== b) return alert('Use at least 4 characters, not 1234, and type it the same twice.');
+    if (!window.hlStrong(a) || a !== b) return alert('Use 6 or more characters, not a repeat or sequence, typed the same twice.');
+    window.hlWeak = false;
     u.pin = await hashPinSha256(a, u.id);
     u._pinUpdatedAt = Date.now();
     const rec = state.employees.find(x => x.id === u.id); if (rec) Object.assign(rec, u);
@@ -1687,8 +1689,8 @@
   /* Face match + blink */
   const URLM = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/model/';
   let models, busy = false;
-  const load = () => models ||= Promise.all(['tinyFaceDetector', 'faceLandmark68Net', 'faceRecognitionNet'].map(n => faceapi.nets[n].loadFromUri(URLM))).catch(e => { models = null; throw e; });
-  const detect = src => faceapi.detectAllFaces(src, new faceapi.TinyFaceDetectorOptions({ inputSize: 320 })).withFaceLandmarks().withFaceDescriptors();
+  const load = () => models ||= Promise.all(['tinyFaceDetector', 'faceLandmark68Net'].map(n => faceapi.nets[n].loadFromUri(URLM))).catch(e => { models = null; throw e; });
+  const detect = src => faceapi.detectAllFaces(src, new faceapi.TinyFaceDetectorOptions({ inputSize: 320 })).withFaceLandmarks();
   const gap = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
   const ear = e => (gap(e[1], e[5]) + gap(e[2], e[4])) / (2 * gap(e[0], e[3]));
   const badge = t => $('step3Badge').textContent = t;
@@ -1701,34 +1703,31 @@
     $('camContainer').classList.add('hidden');
   }
   function reset() { window.hlFaceOk = false; badge('Waiting'); $('mathCaptchaAnswer').value = ''; generateCaptcha(); stopCam(); }
+  $('captureFaceBtn').textContent = 'Blink to capture photo';
   $('captureFaceBtn').addEventListener('click', async () => {
     const u = state.currentUser, video = $('cameraVideo');
     if (!u || busy) return;
-    if (!u.photo) return alert('No reference photo. Ask Admin to upload your photo.');
     if (!video.srcObject?.active) return alert('Open the live camera first.');
     busy = true; window.hlFaceOk = false;
     try {
-      badge('Loading…'); await load();
-      const img = await faceapi.fetchImage(u.photo), ref = (await detect(img))[0];
-      if (!ref) return alert('No face found in your reference photo. Ask Admin to upload a clear front photo.');
-      badge('Look and blink');
+      badge('Loading…'); await load(); badge('Look and blink');
       let open = false, closed = false;
       for (const end = Date.now() + 20000; Date.now() < end && state.currentUser === u;) {
         const faces = await detect(video);
         await new Promise(r => setTimeout(r, 30));
         if (faces.length !== 1) { open = closed = false; continue; }
-        const f = faces[0], v = (ear(f.landmarks.getLeftEye()) + ear(f.landmarks.getRightEye())) / 2;
-        if (faceapi.euclideanDistance(ref.descriptor, f.descriptor) > 0.5) { open = closed = false; badge('Face not matching'); continue; }
-        badge('Matched, now blink');
+        const l = faces[0].landmarks, v = (ear(l.getLeftEye()) + ear(l.getRightEye())) / 2;
         if (v > 0.27) { if (closed) { window.hlFaceOk = u.id; break; } open = true; }
         else if (v < 0.22 && open) closed = true;
       }
       badge(window.hlFaceOk ? 'Verified' : 'Failed, try again');
       if (window.hlFaceOk) {
-        stopCam();
+        const c = document.createElement('canvas'); c.width = 200; c.height = Math.round(200 * video.videoHeight / video.videoWidth);
+        c.getContext('2d').drawImage(video, 0, 0, c.width, c.height);
+        window.hlShot = c.toDataURL('image/jpeg', 0.6); stopCam();
         setTimeout(() => { if (window.hlFaceOk === u.id) { window.hlFaceOk = false; badge('Expired'); } }, 120000);
       }
-    } catch { badge('Error'); alert('Face check could not run. Check your internet connection.'); }
+    } catch { badge('Error'); alert('Liveness check could not run. Check your internet connection.'); }
     finally { busy = false; }
   });
 
@@ -1744,11 +1743,186 @@
     else if (parseInt($('mathCaptchaAnswer').value, 10) !== window.captchaAns) msg = 'Solve the captcha.';
     else if (window.hlFaceOk !== u.id) msg = 'Complete face verification first.';
     if (msg) { alert(msg); e.stopPropagation(); e.preventDefault(); return; }
+    if (!window.hlGate(e)) return;
     setTimeout(() => { reset(); $('step1Badge').textContent = 'Not Verified'; $('step2Badge').textContent = 'Locked'; });
   }, true);
   $('logoutBtn').addEventListener('click', () => { reset(); window.hlSkip.clear(); gate.classList.add('hidden'); });
   setInterval(() => { if (boss()) renderHome(); }, 30000);
 })();
 </script>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const get = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } };
+  const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+  const code = v => String(v || '').trim().toUpperCase();
+  const me = () => state.currentUser;
+  const global = () => isAdminUser() || String(me()?.role).toLowerCase() === 'ceo';
+  const mine = x => global() || code(x.storeCode || x.code) === code(me()?.storeCode);
+
+  window.hlStrong = v => v.length >= 6 && !/^(.)\1+$/.test(v) && !'01234567890'.includes(v) && !'9876543210'.includes(v);
+  addEventListener('submit', e => { if (e.target.id === 'loginForm') window.hlWeak = !hlStrong($('loginPassInput').value.trim()); }, true);
+
+  /* Audit log */
+  logAudit = (type, message) => {
+    const row = { timestamp: new Date().toISOString(), type, message, actorId: me()?.id || '' };
+    put('hl_audit_v1', [...get('hl_audit_v1', []), row].slice(-1000));
+    const line = document.createElement('div'); line.textContent = `${new Date().toLocaleString()} ${row.actorId} ${type} ${message}`;
+    $('auditLogBox').append(line);
+    SheetsSync.send({ action: 'auditLog', ...row });
+  };
+  addEventListener('click', e => { const b = e.target.closest('button'); if (b && me()) logAudit('ACTION', b.id || b.textContent.trim()); }, true);
+  addEventListener('change', e => {
+    if (me() && e.target.closest('#rbacMatrixContainer')) logAudit('CONFIG', `${$('rbacRoleSelect').value}: ${e.target.closest('label')?.textContent.trim()} = ${e.target.checked}`);
+  }, true);
+
+  /* Permissions */
+  PERMISSION_DEFS.push({ key: 'approveOT', label: 'Approve Overtime' }, { key: 'manageLeave', label: 'Mark Leave / Week Off for Store Staff' });
+  Object.keys(state.rbac).forEach(r => ['approveOT', 'manageLeave'].forEach(k => state.rbac[r][k] ??= r === 'Store manager'));
+  addEventListener('click', e => {
+    if (!e.target.dataset.sec) return;
+    if (!can('approveOT') || !confirm(`Approve ${formatDurationHms(e.target.dataset.sec)} overtime for ${e.target.dataset.id} on ${e.target.dataset.date}?`)) { e.stopImmediatePropagation(); e.preventDefault(); }
+  }, true);
+
+  /* Store scoping */
+  const scoped = (key, fn) => () => { const all = state[key]; state[key] = all.filter(mine); try { fn(); } finally { state[key] = all; } };
+  renderRoster = scoped('employees', renderRoster);
+  const gone = () => get('hl_deleted_stores_v1', []);
+  const baseStores = renderStores, shown = scoped('stores', baseStores);
+  renderStores = () => {
+    const saved = get('hl_stores_v1', {}); gone().forEach(c => delete saved[c]); put('hl_stores_v1', saved);
+    state.stores = state.stores.filter(s => !gone().includes(code(s.code)));
+    shown();
+  };
+  const remove = window.removeStore;
+  window.removeStore = async id => {
+    const c = code(state.stores.find(s => s.id === id)?.code), saved = get('hl_stores_v1', {});
+    await remove(id);
+    if (state.stores.some(s => s.id === id)) return put('hl_stores_v1', saved);
+    put('hl_deleted_stores_v1', [...gone(), c]); renderStores();
+  };
+  addEventListener('submit', e => {
+    const f = e.target.id;
+    if (f === 'storeForm') {
+      const c = code($('storeCodeInput').value);
+      if (me() && !mine({ code: c })) { alert('You can only change your own store.'); e.stopImmediatePropagation(); e.preventDefault(); }
+      else put('hl_deleted_stores_v1', gone().filter(x => x !== c));
+    }
+    if (f === 'empForm' && me() && !isAdminUser()) {
+      const old = state.employees.find(x => normalizeId(x.id) === normalizeId($('editEmpId').value || $('empLoginId').value));
+      if (!mine({ storeCode: $('empStoreCode').value }) || (old && !mine(old)) || /admin/i.test($('empRole').value)) {
+        alert('Not allowed: other store or Admin role.'); e.stopImmediatePropagation(); e.preventDefault();
+      }
+    }
+  }, true);
+
+  /* Fresh GPS check on every check-in and check-out */
+  let locating = false, pass = '';
+  window.hlGate = e => {
+    const el = e.target;
+    if (pass === el.id) { pass = ''; return true; }
+    e.stopImmediatePropagation(); e.preventDefault();
+    if (locating) return false;
+    locating = true;
+    const fail = m => { locating = false; logAudit('WARN', m); alert(m); };
+    navigator.geolocation.getCurrentPosition(p => {
+      const s = state.stores.find(x => code(x.code) === code(me()?.storeCode) && !gone().includes(code(x.code)));
+      if (!s) return fail('No location is set for your store.');
+      const [lat, lng] = s.coords.split(',').map(Number), r = Math.PI / 180, c = p.coords;
+      const d = 12742000 * Math.asin(Math.sqrt(Math.sin((lat - c.latitude) * r / 2) ** 2 + Math.cos(lat * r) * Math.cos(c.latitude * r) * Math.sin((lng - c.longitude) * r / 2) ** 2));
+      if (!c.accuracy || c.accuracy > 100 || Date.now() - p.timestamp > 30000) return fail('GPS reading is unreliable. Turn on precise location and try again.');
+      if (!(d <= Number(s.radius))) return fail(`Blocked: ${Math.round(d)}m from store (limit ${s.radius}m).`);
+      state.lastGpsDistanceM = Math.round(d); locating = false; pass = el.id; el.click();
+    }, () => fail('Location access is required.'), { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 });
+    return false;
+  };
+  const send = SheetsSync.send.bind(SheetsSync);
+  SheetsSync.send = p => {
+    if (window.hlShot && (p.action === 'checkIn' || p.action === 'checkOut')) {
+      if (p.record) p.record.photoUrl = window.hlShot; else p.photoUrl = window.hlShot;
+      window.hlShot = '';
+    }
+    return send(p);
+  };
+
+  /* Leave and week off */
+  const card = document.createElement('div');
+  card.className = 'bg-white border border-gray-200 rounded-2xl p-4 space-y-2 text-xs';
+  card.innerHTML = '<h3 class="font-bold text-sm">Leave and week off</h3><select id="lvEmp" class="w-full border rounded-xl p-2"></select><input id="lvDate" type="date" class="w-full border rounded-xl p-2"><div class="grid grid-cols-2 gap-2"><button type="button" data-s="Leave" class="py-2 rounded-xl bg-amber-600 text-white font-bold">Mark leave</button><button type="button" data-s="Week Off" class="py-2 rounded-xl bg-slate-600 text-white font-bold">Mark week off</button></div>';
+  $('tab3View').prepend(card);
+  const fill = () => {
+    const list = isAdminUser() ? state.employees : can('manageLeave') ? state.employees.filter(x => code(x.storeCode) === code(me().storeCode)) : [me()];
+    const old = $('lvEmp').value;
+    $('lvEmp').replaceChildren(...list.map(x => new Option(`${x.name} (${x.id})`, x.id)));
+    $('lvEmp').value = list.some(x => x.id === old) ? old : me().id;
+    $('lvDate').value ||= hlDay();
+  };
+  const roles = applyRoleAccessUI;
+  applyRoleAccessUI = () => { roles(); $(global() ? 'tab3View' : 'tab1View')[global() ? 'prepend' : 'append'](card); fill(); };
+  document.querySelectorAll('.tab-btn[data-tab="tab3"]').forEach(b => b.addEventListener('click', () => { if (me()) fill(); }));
+  card.addEventListener('click', e => {
+    const status = e.target.dataset.s; if (!status) return;
+    const u = state.employees.find(x => x.id === $('lvEmp').value), date = $('lvDate').value;
+    if (!u || !date) return alert('Pick an employee and date.');
+    if (!isAdminUser() && !can('manageLeave') && date < hlDay()) return alert('Past dates need your manager.');
+    if (state.attendanceLogs.some(r => r.date === date && r.empId === u.id && r.checkInTime)) return alert('Attendance already recorded on that date.');
+    const record = { date, empId: u.id, empName: u.name, storeCode: u.storeCode, status, checkInTime: '', checkOutTime: '', workingSeconds: 0, _updatedAt: Date.now() };
+    put('hl_manual_v1', { ...get('hl_manual_v1', {}), [`${u.id}|${date}`]: record });
+    upsertAttendanceLog(record); renderLedger();
+    logAudit('INFO', `${status} marked: ${u.id} ${date}`);
+    SheetsSync.send({ action: 'checkIn', record });
+    alert(`${status} saved for ${date}.`);
+  });
+})();
+</script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  /* Lock login for 5 minutes after 5 wrong tries */
+  const KEY = 'hl_lock_v1';
+  const get = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
+  const id = () => normalizeId($('loginIdInput').value);
+  addEventListener('submit', e => {
+    if (e.target.id !== 'loginForm') return;
+    if (get()[id()]?.until > Date.now()) { e.preventDefault(); e.stopImmediatePropagation(); alert('Too many wrong tries. Wait 5 minutes.'); }
+  }, true);
+  const show = window.alert.bind(window);
+  window.alert = m => {
+    if (m === 'Invalid ID or Password.') {
+      const all = get(), n = (all[id()]?.n || 0) + 1;
+      all[id()] = n >= 5 ? { n: 0, until: Date.now() + 300000 } : { n };
+      localStorage.setItem(KEY, JSON.stringify(all));
+      logAudit('WARN', `Failed login: ${id()}`);
+    }
+    show(m);
+  };
+  $('loginForm').addEventListener('submit', () => setTimeout(() => {
+    if (!state.currentUser) return;
+    const all = get(); delete all[id()]; localStorage.setItem(KEY, JSON.stringify(all));
+    $('loginPassInput').value = '';
+  }, 1000));
+  /* Log out after 10 idle minutes (shared phones) */
+  let last = Date.now();
+  ['pointerdown', 'keydown', 'scroll'].forEach(t => addEventListener(t, () => last = Date.now(), true));
+  setInterval(() => { if (state.currentUser && Date.now() - last > 600000) $('logoutBtn').click(); }, 15000);
+  addEventListener('click', () => { if (!state.currentUser) last = Date.now(); }, true);
+  /* Self-test that really tests */
+  addEventListener('click', async e => {
+    if (e.target.id !== 'runTestsBtn') return;
+    e.stopImmediatePropagation();
+    const tests = {
+      'SHA-256': isHexSha256(await hashPinSha256('123456', 'T')),
+      'PIN rules': !hlStrong('123456') && !hlStrong('111111') && hlStrong('482915'),
+      'Local date': /^\d{4}-\d{2}-\d{2}$/.test(hlDay()),
+      'Store coordinates': state.stores.every(s => s.coords.split(',').map(Number).every(Number.isFinite)),
+      'Camera and GPS available': !!(navigator.mediaDevices && navigator.geolocation)
+    };
+    $('testResults').classList.remove('hidden');
+    $('testResults').textContent = Object.entries(tests).map(([n, ok]) => `${n}: ${ok ? 'passed' : 'FAILED'}`).join(', ');
+  }, true);
+})();
+</script>
 </body>
 </html>
+```[cite: 1]
