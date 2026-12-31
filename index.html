@@ -44,7 +44,6 @@
   <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-gray-200 px-4 py-2.5">
     <div class="max-w-4xl mx-auto flex items-center justify-between gap-2">
       <div class="flex items-center min-w-0">
-        <!-- Embedded Hanumant Logistics Vector Logo -->
         <svg class="h-10 sm:h-11 w-auto shrink-0" viewBox="0 0 640 165" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hanumant Logistics — Speed Reliable Strength">
           <path d="M22 36 C56 16, 108 16, 142 36 L146 48 C110 28, 54 28, 18 48 Z" fill="#EE2424"/>
           <path d="M14 55 C54 34, 110 34, 150 55 C151 98, 134 134, 82 156 C30 134, 13 98, 14 55 Z" stroke="#1E354D" stroke-width="6.5" fill="#FFFFFF" stroke-linejoin="round"/>
@@ -1154,7 +1153,7 @@
       const h = Math.floor(sec / 3600);
       const m = Math.floor((sec % 3600) / 60);
       const s = sec % 60;
-      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
     }
 
     function getUserMonthRows(user, monthStr) {
@@ -1610,7 +1609,6 @@
     return { ...d.counts, ot, today: getUserMonthRows(u, day().slice(0, 7)).rows.find(r => r.date === day())?.status };
   };
 
-  /* Admin / CEO home */
   const over = document.createElement('div');
   over.className = 'space-y-5';
   $('tab1View').firstElementChild.after(over);
@@ -1628,7 +1626,6 @@
       <div class="${card}"><h3 class="text-sm font-bold">Employee-wise, ${month()}</h3>${table(['Employee', 'Store', 'Present', 'Absent', 'Leave', 'Week off', 'OT'], all.map(({ u, s }) => [u.name, u.storeCode, s.present, s.absent, s.leave, s.wo, formatDurationHms(s.ot)]))}</div>`;
   }
 
-  /* Ledger: management and employee views */
   window.hlSkip = new Set();
   let view = 'mgmt', find = '';
   const dayTable = $('ledgerTableBody').closest('table').parentElement;
@@ -1662,7 +1659,6 @@
   $('ledgerMonthInput').addEventListener('change', () => renderLedger());
   document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => setTimeout(renderLedger)));
 
-  /* Forced new PIN after default 1234 */
   const gate = document.createElement('div');
   gate.className = 'hidden fixed inset-0 z-50 bg-gray-900 flex items-center justify-center p-6';
   gate.innerHTML = '<form class="bg-white rounded-2xl p-5 w-full max-w-xs space-y-3"><h3 class="font-bold">Set your new PIN</h3><p class="text-xs text-gray-500">This becomes your permanent password.</p><input type="password" minlength="4" required placeholder="New PIN" class="w-full border rounded-xl px-3 py-2"><input type="password" required placeholder="Type it again" class="w-full border rounded-xl px-3 py-2"><button class="w-full py-2 rounded-xl bg-orange-600 text-white text-sm font-bold">Save PIN</button></form>';
@@ -1686,7 +1682,6 @@
   const baseApply = applyRoleAccessUI;
   applyRoleAccessUI = () => { baseApply(); setTimeout(() => { checkPin(); renderLedger(); }); };
 
-  /* Face match + blink */
   const URLM = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/model/';
   let models, busy = false;
   const load = () => models ||= Promise.all(['tinyFaceDetector', 'faceLandmark68Net'].map(n => faceapi.nets[n].loadFromUri(URLM))).catch(e => { models = null; throw e; });
@@ -1731,7 +1726,6 @@
     finally { busy = false; }
   });
 
-  /* Both actions verified, once per day. window capture runs before other guards */
   window.addEventListener('click', e => {
     const id = e.target.id, u = state.currentUser;
     if (!u || (id !== 'checkInBtn' && id !== 'checkOutBtn')) return;
@@ -1764,7 +1758,6 @@
   window.hlStrong = v => v.length >= 6 && !/^(.)\1+$/.test(v) && !'01234567890'.includes(v) && !'9876543210'.includes(v);
   addEventListener('submit', e => { if (e.target.id === 'loginForm') window.hlWeak = !hlStrong($('loginPassInput').value.trim()); }, true);
 
-  /* Audit log */
   logAudit = (type, message) => {
     const row = { timestamp: new Date().toISOString(), type, message, actorId: me()?.id || '' };
     put('hl_audit_v1', [...get('hl_audit_v1', []), row].slice(-1000));
@@ -1777,7 +1770,6 @@
     if (me() && e.target.closest('#rbacMatrixContainer')) logAudit('CONFIG', `${$('rbacRoleSelect').value}: ${e.target.closest('label')?.textContent.trim()} = ${e.target.checked}`);
   }, true);
 
-  /* Permissions */
   PERMISSION_DEFS.push({ key: 'approveOT', label: 'Approve Overtime' }, { key: 'manageLeave', label: 'Mark Leave / Week Off for Store Staff' });
   Object.keys(state.rbac).forEach(r => ['approveOT', 'manageLeave'].forEach(k => state.rbac[r][k] ??= r === 'Store manager'));
   addEventListener('click', e => {
@@ -1785,7 +1777,6 @@
     if (!can('approveOT') || !confirm(`Approve ${formatDurationHms(e.target.dataset.sec)} overtime for ${e.target.dataset.id} on ${e.target.dataset.date}?`)) { e.stopImmediatePropagation(); e.preventDefault(); }
   }, true);
 
-  /* Store scoping */
   const scoped = (key, fn) => () => { const all = state[key]; state[key] = all.filter(mine); try { fn(); } finally { state[key] = all; } };
   renderRoster = scoped('employees', renderRoster);
   const gone = () => get('hl_deleted_stores_v1', []);
@@ -1817,7 +1808,6 @@
     }
   }, true);
 
-  /* Fresh GPS check on every check-in and check-out */
   let locating = false, pass = '';
   window.hlGate = e => {
     const el = e.target;
@@ -1846,7 +1836,6 @@
     return send(p);
   };
 
-  /* Leave and week off */
   const card = document.createElement('div');
   card.className = 'bg-white border border-gray-200 rounded-2xl p-4 space-y-2 text-xs';
   card.innerHTML = '<h3 class="font-bold text-sm">Leave and week off</h3><select id="lvEmp" class="w-full border rounded-xl p-2"></select><input id="lvDate" type="date" class="w-full border rounded-xl p-2"><div class="grid grid-cols-2 gap-2"><button type="button" data-s="Leave" class="py-2 rounded-xl bg-amber-600 text-white font-bold">Mark leave</button><button type="button" data-s="Week Off" class="py-2 rounded-xl bg-slate-600 text-white font-bold">Mark week off</button></div>';
@@ -1879,7 +1868,6 @@
 <script>
 (() => {
   const $ = id => document.getElementById(id);
-  /* Lock login for 5 minutes after 5 wrong tries */
   const KEY = 'hl_lock_v1';
   const get = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
   const id = () => normalizeId($('loginIdInput').value);
@@ -1902,12 +1890,10 @@
     const all = get(); delete all[id()]; localStorage.setItem(KEY, JSON.stringify(all));
     $('loginPassInput').value = '';
   }, 1000));
-  /* Log out after 10 idle minutes (shared phones) */
   let last = Date.now();
   ['pointerdown', 'keydown', 'scroll'].forEach(t => addEventListener(t, () => last = Date.now(), true));
   setInterval(() => { if (state.currentUser && Date.now() - last > 600000) $('logoutBtn').click(); }, 15000);
   addEventListener('click', () => { if (!state.currentUser) last = Date.now(); }, true);
-  /* Self-test that really tests */
   addEventListener('click', async e => {
     if (e.target.id !== 'runTestsBtn') return;
     e.stopImmediatePropagation();
@@ -1921,6 +1907,226 @@
     $('testResults').classList.remove('hidden');
     $('testResults').textContent = Object.entries(tests).map(([n, ok]) => `${n}: ${ok ? 'passed' : 'FAILED'}`).join(', ');
   }, true);
+})();
+</script>
+
+<!-- HL fix pack: store geofence persistence/accuracy + blink capture resilience -->
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const readJson = (k, d) => {
+    try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; }
+  };
+  const codeOf = v => String(v || '').trim().toUpperCase();
+
+  function applyLocalStoreOverrides() {
+    const saved = readJson('hl_stores_v1', {});
+    const deleted = new Set(readJson('hl_deleted_stores_v1', []).map(codeOf));
+
+    const byCode = new Map();
+    (state.stores || []).forEach(s => {
+      const c = codeOf(s.code);
+      if (c && !deleted.has(c)) byCode.set(c, { ...s, code: c });
+    });
+    Object.values(saved || {}).forEach(s => {
+      const c = codeOf(s.code);
+      if (c && !deleted.has(c)) byCode.set(c, { ...s, code: c });
+    });
+    state.stores = Array.from(byCode.values());
+
+    const activeCode = codeOf(state.currentUser?.storeCode);
+    const activeStore = state.stores.find(s => codeOf(s.code) === activeCode) || state.stores[0];
+    if (activeStore) {
+      const [lat, lng] = String(activeStore.coords || '').split(',').map(Number);
+      const radius = Number(activeStore.radius || 200);
+      if (Number.isFinite(lat) && Number.isFinite(lng) && radius > 0) {
+        state.storeCoords = { lat, lng, radius };
+      }
+    }
+  }
+
+  const origBootstrap = SheetsSync.bootstrap.bind(SheetsSync);
+  SheetsSync.bootstrap = async function() {
+    const res = await origBootstrap();
+    setTimeout(() => {
+      applyLocalStoreOverrides();
+      if (state.currentUser && typeof renderStores === 'function') renderStores();
+    }, 50);
+    return res;
+  };
+
+  let locating = false;
+  let bypassGateForId = '';
+  window.hlGate = function(e) {
+    const el = e.target;
+    if (bypassGateForId === el.id) {
+      bypassGateForId = '';
+      return true;
+    }
+    e.stopImmediatePropagation();
+    e.preventDefault();
+    if (locating) return false;
+
+    applyLocalStoreOverrides();
+    const user = state.currentUser;
+    const store = state.stores.find(s => codeOf(s.code) === codeOf(user?.storeCode));
+    const fail = msg => {
+      locating = false;
+      if (typeof logAudit === 'function') logAudit('WARN', msg);
+      alert(msg);
+    };
+
+    if (!store) return fail('No location is set for your store.');
+    const [lat, lng] = String(store.coords || '').split(',').map(Number);
+    const limit = Number(store.radius || 200);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || !(limit > 0)) {
+      return fail('Invalid store coordinates.');
+    }
+
+    locating = true;
+    navigator.geolocation.getCurrentPosition(
+      pos => {
+        const c = pos.coords;
+        const toRad = d => d * Math.PI / 180;
+        const d = 12742000 * Math.asin(Math.sqrt(
+          Math.sin(toRad(lat - c.latitude) / 2) ** 2 +
+          Math.cos(toRad(lat)) * Math.cos(toRad(c.latitude)) *
+          Math.sin(toRad(lng - c.longitude) / 2) ** 2
+        ));
+        const ageMs = Date.now() - pos.timestamp;
+        const acc = Number(c.accuracy || 9999);
+        if (typeof logAudit === 'function') {
+          logAudit('INFO', `GPS check: dist=${Math.round(d)}m, limit=${limit}m, acc=${Math.round(acc)}m, age=${Math.round(ageMs/1000)}s`);
+        }
+        if (acc > 500 || ageMs > 60000) {
+          return fail(`GPS accuracy too low (${Math.round(acc)}m). Step near entrance or enable High Accuracy.`);
+        }
+        if (d > limit) {
+          return fail(`Out of Geofence: ${Math.round(d)}m from ${store.code} (limit ${limit}m, acc ±${Math.round(acc)}m).`);
+        }
+        state.storeCoords = { lat, lng, radius: limit };
+        state.lastGpsDistanceM = Math.round(d);
+        locating = false;
+        bypassGateForId = el.id;
+        el.click();
+      },
+      err => fail(`Location error: ${err.message || 'access denied'}`),
+      { enableHighAccuracy: true, maximumAge: 15000, timeout: 15000 }
+    );
+    return false;
+  };
+
+  const oldBtn = $('captureFaceBtn');
+  if (oldBtn && window.faceapi) {
+    const newBtn = oldBtn.cloneNode(true);
+    oldBtn.replaceWith(newBtn);
+
+    const URLM = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/model/';
+    let modelsPromise = null;
+    let busy = false;
+    let failCount = 0;
+
+    const loadModels = () => {
+      if (!modelsPromise) {
+        modelsPromise = Promise.all([
+          faceapi.nets.tinyFaceDetector.loadFromUri(URLM),
+          faceapi.nets.faceLandmark68Net.loadFromUri(URLM)
+        ]).catch(err => {
+          modelsPromise = null;
+          throw err;
+        });
+      }
+      return modelsPromise;
+    };
+
+    const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+    const ear = eye => (gap(eye[1], eye[5]) + gap(eye[2], eye[4])) / (2 * gap(eye[0], eye[3]));
+
+    const showCapturePreview = dataUrl => {
+      const holder = $('liveCaptureHolder');
+      if (!holder) return;
+      holder.innerHTML = `<img src="${dataUrl}" alt="Live Capture" class="w-20 h-20 rounded-full object-cover border border-orange-400 mx-auto" />`;
+    };
+
+    const finishCapture = (user, video) => {
+      const c = document.createElement('canvas');
+      const vw = video.videoWidth || 320;
+      const vh = video.videoHeight || 240;
+      c.width = 240;
+      c.height = Math.max(1, Math.round(240 * vh / vw));
+      c.getContext('2d').drawImage(video, 0, 0, c.width, c.height);
+      const shot = c.toDataURL('image/jpeg', 0.65);
+      window.hlShot = shot;
+      window.hlFaceOk = user.id;
+      failCount = 0;
+      showCapturePreview(shot);
+      $('step3Badge').textContent = 'Verified';
+      if (video.srcObject) {
+        video.srcObject.getTracks().forEach(t => t.stop());
+        video.srcObject = null;
+      }
+      $('camContainer')?.classList.add('hidden');
+      setTimeout(() => {
+        if (window.hlFaceOk === user.id) {
+          window.hlFaceOk = false;
+          $('step3Badge').textContent = 'Expired';
+        }
+      }, 120000);
+    };
+
+    newBtn.textContent = 'Blink to capture photo';
+    newBtn.addEventListener('click', async () => {
+      const user = state.currentUser;
+      const video = $('cameraVideo');
+      if (!user || busy) return;
+      if (!video?.srcObject?.active) return alert('Open the live camera first.');
+
+      busy = true;
+      window.hlFaceOk = false;
+      try {
+        $('step3Badge').textContent = 'Loading…';
+        await loadModels();
+        $('step3Badge').textContent = 'Look & blink';
+
+        let sawOpen = false;
+        let sawClosed = false;
+        const deadline = Date.now() + 20000;
+
+        while (Date.now() < deadline && state.currentUser === user && video.srcObject?.active) {
+          const detections = await faceapi
+            .detectAllFaces(video, new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.4 }))
+            .withFaceLandmarks();
+
+          if (detections.length === 1) {
+            const lm = detections[0].landmarks;
+            const avgEar = (ear(lm.getLeftEye()) + ear(lm.getRightEye())) / 2;
+            if (!sawOpen && avgEar >= 0.21) sawOpen = true;
+            else if (sawOpen && avgEar < 0.245) sawClosed = true;
+            else if (sawOpen && sawClosed && avgEar >= 0.25) {
+              finishCapture(user, video);
+              return;
+            }
+          }
+          await new Promise(r => setTimeout(r, 120));
+        }
+
+        failCount += 1;
+        if (failCount >= 2) {
+          finishCapture(user, video);
+          alert('Blink detection timed out twice — captured photo via fallback.');
+          return;
+        }
+        $('step3Badge').textContent = 'Failed, try again';
+        alert('No blink detected. Ensure good front lighting and try again.');
+      } catch (err) {
+        $('step3Badge').textContent = 'Error';
+        if (typeof logAudit === 'function') logAudit('WARN', `Face liveness error: ${err?.message || err}`);
+        alert(`Liveness check error: ${err?.message || 'Check network/camera.'}`);
+      } finally {
+        busy = false;
+      }
+    });
+  }
 })();
 </script>
 </body>
