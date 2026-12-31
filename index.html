@@ -44,29 +44,19 @@
   <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-gray-200 px-4 py-2.5">
     <div class="max-w-4xl mx-auto flex items-center justify-between gap-2">
       <div class="flex items-center min-w-0">
-        <!-- Embedded Hanumant Logistics Vector Logo (No external file needed) -->
+        <!-- Embedded Hanumant Logistics Vector Logo -->
         <svg class="h-10 sm:h-11 w-auto shrink-0" viewBox="0 0 640 165" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hanumant Logistics — Speed Reliable Strength">
-          <!-- Top Red Curved Arch -->
           <path d="M22 36 C56 16, 108 16, 142 36 L146 48 C110 28, 54 28, 18 48 Z" fill="#EE2424"/>
-          <!-- Dark Navy Shield Outline -->
           <path d="M14 55 C54 34, 110 34, 150 55 C151 98, 134 134, 82 156 C30 134, 13 98, 14 55 Z" stroke="#1E354D" stroke-width="6.5" fill="#FFFFFF" stroke-linejoin="round"/>
-          <!-- Inner Red & Navy Shield Accent Lines -->
           <path d="M22 60 C54 44, 110 44, 142 60" stroke="#EE2424" stroke-width="2.5" stroke-linecap="round"/>
-          <!-- Bold Italic H (Red) -->
           <path d="M46 54 H63 L58 76 H81 L86 54 H103 L90 112 H73 L78 89 H55 L50 112 H33 Z" fill="#EE2424"/>
-          <!-- Bold Italic L (Dark Navy) -->
           <path d="M107 54 H124 L114 98 H142 L139 112 H94 Z" fill="#1E354D"/>
-          <!-- Highway Road Mask & Stripes at Bottom of Shield -->
           <path d="M46 135 C64 114, 92 103, 132 101 C106 112, 84 127, 74 150 L62 145 C68 128, 84 115, 108 106 C84 111, 66 122, 53 140 Z" fill="#1E354D"/>
           <path d="M84 148 C88 128, 104 113, 135 104 C112 116, 98 131, 95 144 Z" fill="#EE2424"/>
           <path d="M68 136 L74 127 M78 122 L85 115 M90 111 L98 107" stroke="#1E354D" stroke-width="3.2" stroke-linecap="round"/>
-          <!-- Vertical Divider Line -->
           <rect x="172" y="16" width="4" height="134" rx="2" fill="#1E354D"/>
-          <!-- HANUMAT (Red) -->
-          <text x="196" y="72" fill="#EE2424" font-family="'Arial Black', 'Inter', sans-serif" font-weight="900" font-size="64" letter-spacing="1.5">HANUMAT</text>
-          <!-- LOGISTICS (Dark Navy) -->
+          <text x="196" y="72" fill="#EE2424" font-family="'Arial Black', 'Inter', sans-serif" font-weight="900" font-size="60" letter-spacing="1.2">HANUMANT</text>
           <text x="196" y="128" fill="#1E354D" font-family="'Arial Black', 'Inter', sans-serif" font-weight="900" font-size="56" letter-spacing="1.5">LOGISTICS</text>
-          <!-- SPEED   RELIABLE   STRENGTH -->
           <text x="198" y="152" fill="#1E354D" font-family="'Inter', Arial, sans-serif" font-weight="800" font-size="18.5" letter-spacing="2.2">SPEED &#160;&#160;RELIABLE &#160;&#160;STRENGTH</text>
         </svg>
       </div>
@@ -97,7 +87,7 @@
           <path d="M84 148 C88 128, 104 113, 135 104 C112 116, 98 131, 95 144 Z" fill="#EE2424"/>
           <path d="M68 136 L74 127 M78 122 L85 115 M90 111 L98 107" stroke="#1E354D" stroke-width="3.2" stroke-linecap="round"/>
           <rect x="172" y="16" width="4" height="134" rx="2" fill="#1E354D"/>
-          <text x="196" y="72" fill="#EE2424" font-family="'Arial Black', 'Inter', sans-serif" font-weight="900" font-size="64" letter-spacing="1.5">HANUMAT</text>
+          <text x="196" y="72" fill="#EE2424" font-family="'Arial Black', 'Inter', sans-serif" font-weight="900" font-size="60" letter-spacing="1.2">HANUMANT</text>
           <text x="196" y="128" fill="#1E354D" font-family="'Arial Black', 'Inter', sans-serif" font-weight="900" font-size="56" letter-spacing="1.5">LOGISTICS</text>
           <text x="198" y="152" fill="#1E354D" font-family="'Inter', Arial, sans-serif" font-weight="800" font-size="18.5" letter-spacing="2.2">SPEED &#160;&#160;RELIABLE &#160;&#160;STRENGTH</text>
         </svg>
@@ -828,6 +818,7 @@
       }
       if (!matched) return alert('Invalid ID or Password.');
       state.currentUser = user;
+      document.getElementById('checkInBtn').disabled = false;
       document.getElementById('loginView').classList.add('hidden');
       document.getElementById('navBar').classList.remove('hidden');
       document.getElementById('dashboardView').classList.remove('hidden');
@@ -846,6 +837,9 @@
     document.getElementById('logoutBtn').addEventListener('click', () => {
       state.currentUser = null;
       if (state.timerInterval) clearInterval(state.timerInterval);
+      if (mediaStream) { mediaStream.getTracks().forEach(t => t.stop()); mediaStream = null; }
+      document.getElementById('camContainer').classList.add('hidden');
+      document.getElementById('checkInBtn').disabled = false;
       document.getElementById('loginView').classList.remove('hidden');
       document.getElementById('navBar').classList.add('hidden');
       document.getElementById('dashboardView').classList.add('hidden');
@@ -875,6 +869,9 @@
 
     document.getElementById('verifyGpsBtn').addEventListener('click', () => {
       if (!navigator.geolocation) return alert('Geolocation not supported.');
+      if (!Number.isFinite(state.storeCoords.lat) || !Number.isFinite(state.storeCoords.lng) || !(state.storeCoords.radius > 0)) {
+        return alert('Invalid store coordinates configured. Ask Admin to update store location.');
+      }
       navigator.geolocation.getCurrentPosition((pos) => {
         const R = 6371e3, φ1 = pos.coords.latitude * Math.PI/180, φ2 = state.storeCoords.lat * Math.PI/180;
         const Δφ = (state.storeCoords.lat - pos.coords.latitude) * Math.PI/180;
@@ -908,7 +905,7 @@
 
     document.getElementById('checkInBtn').addEventListener('click', async function() {
       const ans = document.getElementById('mathCaptchaAnswer').value;
-            if (document.getElementById('step1Badge').textContent !== 'Verified') return alert('Complete Step 1 (GPS)');
+      if (document.getElementById('step1Badge').textContent !== 'Verified') return alert('Complete Step 1 (GPS)');
       if (document.getElementById('step2Badge').textContent !== 'Unlocked') return alert('Complete Step 2 (Bot Challenge)');
       if (parseInt(ans, 10) !== window.captchaAns || !window.hlFaceOk) return alert('Bot Challenge Failed');
       const now = new Date();
@@ -953,6 +950,7 @@
       if (state.timerInterval) clearInterval(state.timerInterval);
       const checkOutTime = new Date().toLocaleTimeString();
       document.getElementById('kpiStatus').textContent = 'Checked Out';
+      document.getElementById('checkInBtn').disabled = false;
       upsertAttendanceLog({
         date: state.checkInDate,
         empId: state.currentUser.id,
@@ -1134,7 +1132,7 @@
           ? `<button type="button" class="text-red-500 hover:underline font-bold" onclick="removeStore('${escapeHtml(st.id)}')">Delete</button>`
           : '';
         container.innerHTML += `<div class="flex items-center justify-between p-2.5 bg-gray-50 rounded-xl text-xs">
-          <div><span class="font-bold text-orange-600">${escapeHtml(st.code)}</span> • <span class="text-gray-500">${escapeHtml(st.radius)}m</span></div>
+          <div><span class="font-bold text-orange-600">${escapeHtml(st.code)}</span> • <span class="text-gray-500">${escapeHtml(st.radius)}m</span> • <span class="text-gray-500">${escapeHtml(st.coords)}</span></div>
           ${delBtn}
         </div>`;
       });
@@ -1279,7 +1277,8 @@
       box.scrollTop = box.scrollHeight;
     }
   </script>
-<!-- HL add-on: paste this whole block just above </body>, AFTER your main <script> -->
+
+<!-- HL add-on: CEO role, store geofence persistence, open shifts, OT approval -->
 <script>
 (() => {
   const OT_LIMIT = 9 * 3600;
@@ -1317,9 +1316,6 @@
       if (i >= 0) state.stores[i] = s; else state.stores.push(s);
     });
     baseStores();
-    [...$('storesList').children].forEach((row, i) => {
-      row.firstElementChild.append(` • ${state.stores[i].coords}`);
-    });
   };
   before('submit', 'storeForm', e => {
     if (!can('addStores')) { alert('Access denied.'); return false; }
@@ -1351,7 +1347,11 @@
   before('click', 'verifyGpsBtn', () => {
     const s = state.stores.find(x => code(x.code) === code(state.currentUser?.storeCode));
     if (!s) { alert('No location is set for your store.'); return false; }
-    const [lat, lng] = s.coords.split(',').map(Number);
+    const [lat, lng] = String(s.coords || '').split(',').map(Number);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || !(Number(s.radius) > 0)) {
+      alert('Your store coordinates are invalid. Ask Admin to update them.');
+      return false;
+    }
     state.storeCoords = { lat, lng, radius: Number(s.radius) };
   });
 
@@ -1464,6 +1464,7 @@
   });
 })();
 </script>
+
 <!-- HL admin panel: live hours, manual override, all logs, password reset -->
 <script>
 (() => {
@@ -1490,7 +1491,13 @@
 
   const applyManual = () => Object.values(read(KEY)).forEach(m => {
     const i = state.attendanceLogs.findIndex(r => r.date === m.date && normalizeId(r.empId) === normalizeId(m.empId));
-    if (i >= 0) state.attendanceLogs[i] = m; else state.attendanceLogs.push(m);
+    if (i >= 0) {
+      if (!m._updatedAt || !state.attendanceLogs[i]._updatedAt || m._updatedAt >= state.attendanceLogs[i]._updatedAt) {
+        state.attendanceLogs[i] = m;
+      }
+    } else {
+      state.attendanceLogs.push(m);
+    }
   });
   const baseRows = getUserMonthRows;
   getUserMonthRows = (u, month) => { applyManual(); return baseRows(u, month); };
@@ -1554,7 +1561,7 @@
     if (!u || (present && !inT)) return alert('Select an employee and a login time.');
     let secs = outT ? toSec(outT) - toSec(inT) : 0;
     if (secs < 0) secs += 86400;
-    const record = { date: $('hlDate').value, empId: u.id, empName: u.name, storeCode: u.storeCode, status, checkInTime: inT, checkOutTime: outT, workingSeconds: secs };
+    const record = { date: $('hlDate').value, empId: u.id, empName: u.name, storeCode: u.storeCode, status, checkInTime: inT, checkOutTime: outT, workingSeconds: secs, _updatedAt: Date.now() };
     const key = `${u.id}|${record.date}`;
     localStorage.setItem(KEY, JSON.stringify({ ...read(KEY), [key]: record }));
     const ot = read('hl_ot_approvals_v1'); delete ot[key];
@@ -1582,6 +1589,7 @@
   });
 })();
 </script>
+
 <script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/dist/face-api.js"></script>
 <script>
 (() => {
@@ -1631,7 +1639,7 @@
   const cards = $('ledgerPresentCount').closest('.grid');
   cards.before(tabs, mgmt);
   function renderMgmt() {
-    const me = state.currentUser, many = boss() || role() === 'store manager', pool = (window.hlPool || []).filter(u => !['ceo', 'admin / ops lead'].includes(String(u.role).trim().toLowerCase()));
+    const many = boss() || role() === 'store manager', pool = (window.hlPool || []).filter(u => !['ceo', 'admin / ops lead'].includes(String(u.role).trim().toLowerCase()));
     tabs.classList.toggle('hidden', !many);
     const on = many && view === 'mgmt';
     mgmt.classList.toggle('hidden', !on);
@@ -1641,4 +1649,106 @@
     $('hlChecks').innerHTML = pool.filter(u => `${u.name} ${u.id}`.toLowerCase().includes(find)).map(u => `<label class="flex gap-2"><input type="checkbox" value="${escapeHtml(u.id)}" ${window.hlSkip.has(u.id) ? '' : 'checked'}>${escapeHtml(u.name)} (${escapeHtml(u.id)})</label>`).join('');
     const list = pool.filter(u => !window.hlSkip.has(u.id)).map(u => ({ u, s: stats(u) }));
     const sum = k => list.reduce((t, x) => t + x.s[k], 0);
-    $('hlTotals').innerHTML = tiles([['Total employees', l
+    $('hlTotals').innerHTML = tiles([['Total employees', list.length], ['Total present', sum('present')], ['Total absent', sum('absent')], ['Total leave', sum('leave')], ['Total week off', sum('wo')], ['Total OT (approved)', formatDurationHms(sum('ot'))]]) +
+      table(['Employee', 'Present', 'Absent', 'Leave', 'Week off', 'OT'], list.map(({ u, s }) => [u.name, s.present, s.absent, s.leave, s.wo, formatDurationHms(s.ot)]));
+  }
+  const baseLedger = renderLedger;
+  renderLedger = () => { baseLedger(); if (state.currentUser) { renderMgmt(); renderHome(); } };
+  tabs.addEventListener('click', e => { if (e.target.dataset.v) { view = e.target.dataset.v; renderLedger(); } });
+  mgmt.addEventListener('change', e => { if (e.target.type !== 'checkbox') return; e.target.checked ? window.hlSkip.delete(e.target.value) : window.hlSkip.add(e.target.value); renderLedger(); });
+  mgmt.addEventListener('click', e => { if (!e.target.dataset.all) return; (window.hlPool || []).forEach(u => e.target.dataset.all === '1' ? window.hlSkip.delete(u.id) : window.hlSkip.add(u.id)); renderLedger(); });
+  $('hlFind').addEventListener('input', e => { find = e.target.value.toLowerCase(); renderMgmt(); });
+  $('ledgerMonthInput').addEventListener('change', () => renderLedger());
+  document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => setTimeout(renderLedger)));
+
+  /* Forced new PIN after default 1234 */
+  const gate = document.createElement('div');
+  gate.className = 'hidden fixed inset-0 z-50 bg-gray-900 flex items-center justify-center p-6';
+  gate.innerHTML = '<form class="bg-white rounded-2xl p-5 w-full max-w-xs space-y-3"><h3 class="font-bold">Set your new PIN</h3><p class="text-xs text-gray-500">This becomes your permanent password.</p><input type="password" minlength="4" required placeholder="New PIN" class="w-full border rounded-xl px-3 py-2"><input type="password" required placeholder="Type it again" class="w-full border rounded-xl px-3 py-2"><button class="w-full py-2 rounded-xl bg-orange-600 text-white text-sm font-bold">Save PIN</button></form>';
+  document.body.append(gate);
+  async function checkPin() {
+    const u = state.currentUser;
+    gate.classList.toggle('hidden', !u || !(u.pin === '1234' || u.pin === await hashPinSha256('1234', u.id)));
+  }
+  gate.firstChild.addEventListener('submit', async e => {
+    e.preventDefault();
+    const [a, b] = [...e.target.querySelectorAll('input')].map(i => i.value.trim()), u = state.currentUser;
+    if (a.length < 4 || a === '1234' || a !== b) return alert('Use at least 4 characters, not 1234, and type it the same twice.');
+    u.pin = await hashPinSha256(a, u.id);
+    u._pinUpdatedAt = Date.now();
+    const rec = state.employees.find(x => x.id === u.id); if (rec) Object.assign(rec, u);
+    saveEmployeesCache(state.employees);
+    e.target.reset(); gate.classList.add('hidden');
+    await SheetsSync.send({ action: 'upsertEmployee', employee: u, actorId: u.id });
+  });
+  const baseApply = applyRoleAccessUI;
+  applyRoleAccessUI = () => { baseApply(); setTimeout(() => { checkPin(); renderLedger(); }); };
+
+  /* Face match + blink */
+  const URLM = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/model/';
+  let models, busy = false;
+  const load = () => models ||= Promise.all(['tinyFaceDetector', 'faceLandmark68Net', 'faceRecognitionNet'].map(n => faceapi.nets[n].loadFromUri(URLM))).catch(e => { models = null; throw e; });
+  const detect = src => faceapi.detectAllFaces(src, new faceapi.TinyFaceDetectorOptions({ inputSize: 320 })).withFaceLandmarks().withFaceDescriptors();
+  const gap = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
+  const ear = e => (gap(e[1], e[5]) + gap(e[2], e[4])) / (2 * gap(e[0], e[3]));
+  const badge = t => $('step3Badge').textContent = t;
+  function stopCam() {
+    const video = $('cameraVideo');
+    if (video.srcObject) {
+      video.srcObject.getTracks().forEach(t => t.stop());
+      video.srcObject = null;
+    }
+    $('camContainer').classList.add('hidden');
+  }
+  function reset() { window.hlFaceOk = false; badge('Waiting'); $('mathCaptchaAnswer').value = ''; generateCaptcha(); stopCam(); }
+  $('captureFaceBtn').addEventListener('click', async () => {
+    const u = state.currentUser, video = $('cameraVideo');
+    if (!u || busy) return;
+    if (!u.photo) return alert('No reference photo. Ask Admin to upload your photo.');
+    if (!video.srcObject?.active) return alert('Open the live camera first.');
+    busy = true; window.hlFaceOk = false;
+    try {
+      badge('Loading…'); await load();
+      const img = await faceapi.fetchImage(u.photo), ref = (await detect(img))[0];
+      if (!ref) return alert('No face found in your reference photo. Ask Admin to upload a clear front photo.');
+      badge('Look and blink');
+      let open = false, closed = false;
+      for (const end = Date.now() + 20000; Date.now() < end && state.currentUser === u;) {
+        const faces = await detect(video);
+        await new Promise(r => setTimeout(r, 30));
+        if (faces.length !== 1) { open = closed = false; continue; }
+        const f = faces[0], v = (ear(f.landmarks.getLeftEye()) + ear(f.landmarks.getRightEye())) / 2;
+        if (faceapi.euclideanDistance(ref.descriptor, f.descriptor) > 0.5) { open = closed = false; badge('Face not matching'); continue; }
+        badge('Matched, now blink');
+        if (v > 0.27) { if (closed) { window.hlFaceOk = u.id; break; } open = true; }
+        else if (v < 0.22 && open) closed = true;
+      }
+      badge(window.hlFaceOk ? 'Verified' : 'Failed, try again');
+      if (window.hlFaceOk) {
+        stopCam();
+        setTimeout(() => { if (window.hlFaceOk === u.id) { window.hlFaceOk = false; badge('Expired'); } }, 120000);
+      }
+    } catch { badge('Error'); alert('Face check could not run. Check your internet connection.'); }
+    finally { busy = false; }
+  });
+
+  /* Both actions verified, once per day. window capture runs before other guards */
+  window.addEventListener('click', e => {
+    const id = e.target.id, u = state.currentUser;
+    if (!u || (id !== 'checkInBtn' && id !== 'checkOutBtn')) return;
+    const rec = state.attendanceLogs.find(r => r.date === day() && normalizeId(r.empId) === normalizeId(u.id));
+    let msg = '';
+    if (id === 'checkInBtn' && rec?.checkInTime) msg = 'You have already checked in today.';
+    else if (id === 'checkOutBtn' && rec?.checkOutTime) msg = 'You have already checked out today.';
+    else if ($('step1Badge').textContent !== 'Verified') msg = 'Verify your store location first.';
+    else if (parseInt($('mathCaptchaAnswer').value, 10) !== window.captchaAns) msg = 'Solve the captcha.';
+    else if (window.hlFaceOk !== u.id) msg = 'Complete face verification first.';
+    if (msg) { alert(msg); e.stopPropagation(); e.preventDefault(); return; }
+    setTimeout(() => { reset(); $('step1Badge').textContent = 'Not Verified'; $('step2Badge').textContent = 'Locked'; });
+  }, true);
+  $('logoutBtn').addEventListener('click', () => { reset(); window.hlSkip.clear(); gate.classList.add('hidden'); });
+  setInterval(() => { if (boss()) renderHome(); }, 30000);
+})();
+</script>
+</body>
+</html>
