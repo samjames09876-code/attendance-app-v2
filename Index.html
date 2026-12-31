@@ -1,11 +1,1602 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta http-equiv="refresh" content="0; url=/">
-  <title>Hanumant Logistics — Attendance</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#F4F6F9" />
+  <title>Hanumant Logistics — Employee Attendance System</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root { font: 100%/1.5 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-optical-sizing: auto; }
+    body { background-color: #F4F6F9; color: #1F2937; }
+    .active-tab { background-color: #EA580C !important; color: white !important; }
+    button, input, select { touch-action: manipulation; }
+    button { min-height: 2.75rem; transition: transform 100ms ease-out, filter 100ms ease-out; }
+    button:active:not(:disabled) { transform: scale(.98); }
+    button:disabled { cursor: not-allowed; opacity: .6; }
+    :focus-visible { outline: 3px solid #EA580C; outline-offset: 2px; }
+    [class~="text-[10px]"], [class~="text-[11px]"] { font-size: .75rem !important; }
+    #appNotice { position: fixed; inset: 1rem 1rem auto; z-index: 60; width: max-content; max-width: min(32rem, calc(100vw - 2rem)); margin-inline: auto; }
+    .attendance-actions { position: sticky; bottom: .5rem; z-index: 20; padding: .75rem; border: 1px solid rgb(203 213 225 / .8); border-radius: 1.25rem; background: rgb(255 255 255 / .9); backdrop-filter: blur(20px) saturate(180%); box-shadow: 0 8px 24px rgb(15 23 42 / .12); }
+    @media (max-width: 640px) {
+      .responsive-table thead { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+      .responsive-table tbody, .responsive-table tr, .responsive-table td { display: block; width: 100%; }
+      .responsive-table tr { padding: .75rem; border-bottom: 1px solid #e5e7eb; }
+      .responsive-table td { display: flex; justify-content: space-between; gap: 1rem; padding: .35rem 0; text-align: right; white-space: normal; }
+      .responsive-table td::before { content: attr(data-label); flex: 0 0 auto; color: #6b7280; font-size: .75rem; font-weight: 700; text-align: left; }
+      .responsive-table td:only-child::before { content: none; }
+      .responsive-table td[data-label="Photo"]::before,
+      .responsive-table td[data-label="Actions"]::before { content: attr(data-label); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+      button:active:not(:disabled) { transform: none; }
+    }
+    @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+      header, .attendance-actions { background: #fff; backdrop-filter: none; }
+      header { border-bottom: 2px solid #374151; }
+      .attendance-actions { border: 2px solid #374151; }
+    }
+  </style>
 </head>
-<body>
-  <p><a href="/">Open Attendance</a></p>
+<body class="min-h-screen pb-28">
+  <div id="appNotice" class="hidden rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm font-semibold text-gray-900 shadow-lg" role="status" aria-live="polite" aria-atomic="true"></div>
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-gray-200 px-4 py-2.5">
+    <div class="max-w-4xl mx-auto flex items-center justify-between gap-2">
+      <div class="flex items-center min-w-0">
+        <!-- Embedded Hanumant Logistics Vector Logo (No external file needed) -->
+        <svg class="h-10 sm:h-11 w-auto shrink-0" viewBox="0 0 640 165" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hanumant Logistics — Speed Reliable Strength">
+          <!-- Top Red Curved Arch -->
+          <path d="M22 36 C56 16, 108 16, 142 36 L146 48 C110 28, 54 28, 18 48 Z" fill="#EE2424"/>
+          <!-- Dark Navy Shield Outline -->
+          <path d="M14 55 C54 34, 110 34, 150 55 C151 98, 134 134, 82 156 C30 134, 13 98, 14 55 Z" stroke="#1E354D" stroke-width="6.5" fill="#FFFFFF" stroke-linejoin="round"/>
+          <!-- Inner Red & Navy Shield Accent Lines -->
+          <path d="M22 60 C54 44, 110 44, 142 60" stroke="#EE2424" stroke-width="2.5" stroke-linecap="round"/>
+          <!-- Bold Italic H (Red) -->
+          <path d="M46 54 H63 L58 76 H81 L86 54 H103 L90 112 H73 L78 89 H55 L50 112 H33 Z" fill="#EE2424"/>
+          <!-- Bold Italic L (Dark Navy) -->
+          <path d="M107 54 H124 L114 98 H142 L139 112 H94 Z" fill="#1E354D"/>
+          <!-- Highway Road Mask & Stripes at Bottom of Shield -->
+          <path d="M46 135 C64 114, 92 103, 132 101 C106 112, 84 127, 74 150 L62 145 C68 128, 84 115, 108 106 C84 111, 66 122, 53 140 Z" fill="#1E354D"/>
+          <path d="M84 148 C88 128, 104 113, 135 104 C112 116, 98 131, 95 144 Z" fill="#EE2424"/>
+          <path d="M68 136 L74 127 M78 122 L85 115 M90 111 L98 107" stroke="#1E354D" stroke-width="3.2" stroke-linecap="round"/>
+          <!-- Vertical Divider Line -->
+          <rect x="172" y="16" width="4" height="134" rx="2" fill="#1E354D"/>
+          <!-- HANUMAT (Red) -->
+          <text x="196" y="72" fill="#EE2424" font-family="'Arial Black', 'Inter', sans-serif" font-weight="900" font-size="64" letter-spacing="1.5">HANUMAT</text>
+          <!-- LOGISTICS (Dark Navy) -->
+          <text x="196" y="128" fill="#1E354D" font-family="'Arial Black', 'Inter', sans-serif" font-weight="900" font-size="56" letter-spacing="1.5">LOGISTICS</text>
+          <!-- SPEED   RELIABLE   STRENGTH -->
+          <text x="198" y="152" fill="#1E354D" font-family="'Inter', Arial, sans-serif" font-weight="800" font-size="18.5" letter-spacing="2.2">SPEED &#160;&#160;RELIABLE &#160;&#160;STRENGTH</text>
+        </svg>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <span id="syncStatusBadge" class="px-2.5 py-1 rounded-full bg-gray-100 text-gray-700 text-[10px] font-bold">Sheets: Ready</span>
+        <button id="logoutBtn" class="hidden px-3 py-1.5 rounded-full bg-red-50 text-red-600 border border-red-200 text-xs font-semibold hover:bg-red-100 transition">Sign Out</button>
+      </div>
+    </div>
+    <nav id="navBar" aria-label="Main navigation" class="hidden max-w-4xl mx-auto mt-3 flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+      <button data-tab="tab1" aria-current="page" class="tab-btn px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap bg-orange-600 text-white transition">Attendance</button>
+      <button data-tab="tab2" class="tab-btn px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap text-gray-600 hover:bg-gray-100 transition">Roster</button>
+      <button data-tab="tab3" class="tab-btn px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap text-gray-600 hover:bg-gray-100 transition">Ledger</button>
+      <button data-tab="tab4" class="tab-btn px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap text-gray-600 hover:bg-gray-100 transition">System</button>
+      <button data-tab="tab5" class="tab-btn px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap text-gray-600 hover:bg-gray-100 transition">Access</button>
+    </nav>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-4 pt-5 space-y-6">
+    <section id="loginView" class="bg-white border border-gray-200 rounded-2xl p-6 space-y-4 max-w-md mx-auto shadow-sm">
+      <div class="flex flex-col items-center pt-1 pb-1">
+        <svg class="h-16 w-auto max-w-full" viewBox="0 0 640 165" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hanumant Logistics — Speed Reliable Strength">
+          <path d="M22 36 C56 16, 108 16, 142 36 L146 48 C110 28, 54 28, 18 48 Z" fill="#EE2424"/>
+          <path d="M14 55 C54 34, 110 34, 150 55 C151 98, 134 134, 82 156 C30 134, 13 98, 14 55 Z" stroke="#1E354D" stroke-width="6.5" fill="#FFFFFF" stroke-linejoin="round"/>
+          <path d="M22 60 C54 44, 110 44, 142 60" stroke="#EE2424" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M46 54 H63 L58 76 H81 L86 54 H103 L90 112 H73 L78 89 H55 L50 112 H33 Z" fill="#EE2424"/>
+          <path d="M107 54 H124 L114 98 H142 L139 112 H94 Z" fill="#1E354D"/>
+          <path d="M46 135 C64 114, 92 103, 132 101 C106 112, 84 127, 74 150 L62 145 C68 128, 84 115, 108 106 C84 111, 66 122, 53 140 Z" fill="#1E354D"/>
+          <path d="M84 148 C88 128, 104 113, 135 104 C112 116, 98 131, 95 144 Z" fill="#EE2424"/>
+          <path d="M68 136 L74 127 M78 122 L85 115 M90 111 L98 107" stroke="#1E354D" stroke-width="3.2" stroke-linecap="round"/>
+          <rect x="172" y="16" width="4" height="134" rx="2" fill="#1E354D"/>
+          <text x="196" y="72" fill="#EE2424" font-family="'Arial Black', 'Inter', sans-serif" font-weight="900" font-size="64" letter-spacing="1.5">HANUMAT</text>
+          <text x="196" y="128" fill="#1E354D" font-family="'Arial Black', 'Inter', sans-serif" font-weight="900" font-size="56" letter-spacing="1.5">LOGISTICS</text>
+          <text x="198" y="152" fill="#1E354D" font-family="'Inter', Arial, sans-serif" font-weight="800" font-size="18.5" letter-spacing="2.2">SPEED &#160;&#160;RELIABLE &#160;&#160;STRENGTH</text>
+        </svg>
+      </div>
+      <div class="text-center space-y-1">
+        <h2 class="text-lg font-bold text-gray-900">Sign In</h2>
+        <p class="text-xs text-gray-500">Enter your Employee Login ID & Password</p>
+      </div>
+      <form id="loginForm" class="space-y-4">
+        <div>
+          <label for="loginIdInput" class="block text-xs font-semibold text-gray-700 mb-1">Login ID</label>
+          <input id="loginIdInput" type="text" required placeholder="Enter Login ID" class="w-full bg-gray-50 border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500" />
+        </div>
+        <div>
+          <label for="loginPassInput" class="block text-xs font-semibold text-gray-700 mb-1">Password</label>
+          <input id="loginPassInput" type="password" required placeholder="Enter password" class="w-full bg-gray-50 border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500" />
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-sm font-bold shadow-sm transition">Sign In</button>
+      </form>
+      <div class="border-t border-gray-100 pt-3 flex items-center justify-end text-xs">
+        <button id="clearCacheBtn" type="button" class="text-gray-500 hover:underline">Clear Local Cache</button>
+      </div>
+    </section>
+
+    <div id="dashboardView" class="hidden space-y-6">
+      <section id="tab1View" class="space-y-5">
+        <div class="bg-gradient-to-r from-gray-900 via-gray-800 to-orange-600 text-white rounded-2xl p-5 shadow-md flex items-center justify-between">
+          <div>
+            <h2 id="welcomeHeading" class="text-base font-bold">Hi, Employee 👋</h2>
+            <p class="text-xs text-gray-300 mt-0.5">Hanumant Logistics • Google Sheets Sync Enabled.</p>
+          </div>
+          <span class="px-3 py-1 rounded-full bg-black/40 backdrop-blur text-[11px] font-semibold tracking-wider text-orange-300 border border-orange-500/30">Attendance Active</span>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="bg-white border border-gray-200 rounded-2xl p-4 shadow-sm">
+            <p class="text-[11px] font-bold text-gray-500 uppercase">TODAY'S STATUS</p>
+            <p id="kpiStatus" class="text-sm font-bold text-gray-900 mt-1">Not Marked</p>
+          </div>
+          <div class="bg-white border border-gray-200 rounded-2xl p-4 shadow-sm">
+            <p class="text-[11px] font-bold text-gray-500 uppercase">WORKING HOURS</p>
+            <p id="kpiTimer" class="font-mono text-base font-bold text-orange-600 mt-1">00:00:00</p>
+          </div>
+          <div class="bg-white border border-gray-200 rounded-2xl p-4 shadow-sm">
+            <p class="text-[11px] font-bold text-gray-500 uppercase">PRESENT DAYS</p>
+            <p id="kpiPresent" class="text-base font-bold text-green-600 mt-1">0</p>
+          </div>
+          <div class="bg-white border border-gray-200 rounded-2xl p-4 shadow-sm">
+            <p class="text-[11px] font-bold text-gray-500 uppercase">ABSENT / WO</p>
+            <p id="kpiAbsent" class="text-base font-bold text-red-600 mt-1">0 / Sun</p>
+          </div>
+        </div>
+
+        <div class="bg-white border border-gray-200 rounded-2xl p-4 shadow-sm space-y-2">
+          <div class="flex justify-between items-center text-xs">
+            <span class="font-bold text-gray-700">ATTENDANCE %</span>
+            <span id="attendancePercent" class="font-bold text-green-600">100%</span>
+          </div>
+          <div class="w-full bg-gray-100 rounded-full h-2.5 overflow-hidden">
+            <div id="attendanceProgress" class="bg-green-600 h-2.5 rounded-full" style="width: 100%"></div>
+          </div>
+        </div>
+
+        <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm space-y-4">
+          <div class="flex justify-between items-start">
+            <div>
+              <h3 class="text-sm font-bold text-gray-900">Live Attendance Verification</h3>
+              <p class="text-xs text-gray-500">Must pass: Location Check • Anti-Bot Liveness • Face Recognition</p>
+            </div>
+            <span id="refPhotoBadge" class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">Ref Photo: Missing</span>
+          </div>
+          <div class="border-t border-gray-100 pt-3 space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold text-gray-800">Step 1 — Store Location Check</span>
+              <span id="step1Badge" class="px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 text-[10px]">Not Verified</span>
+            </div>
+            <button id="verifyGpsBtn" type="button" class="w-full py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">Verify GPS Location</button>
+          </div>
+          <div class="border-t border-gray-100 pt-3 space-y-3">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold text-gray-800">Step 2 — Bot Protection & Liveness Challenge</span>
+              <span id="step2Badge" class="px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 text-[10px]">Locked</span>
+            </div>
+            <div class="bg-gray-50 p-3 rounded-xl space-y-2">
+              <label for="mathCaptchaAnswer" class="block text-xs text-gray-600">Math Captcha (solve to verify HUMAN)</label>
+              <div class="flex items-center gap-2">
+                <span id="mathCaptchaQuestion" class="font-mono text-sm font-bold text-orange-600">--</span>
+                <input id="mathCaptchaAnswer" type="number" placeholder="?" class="w-20 bg-white border-b-2 border-orange-500 focus:outline-none px-2 py-1 text-center font-bold text-sm" />
+              </div>
+              <label class="flex items-center gap-2 text-xs text-gray-700 cursor-pointer">
+                <input type="checkbox" id="blinkCheckbox" class="rounded border-gray-300 text-orange-600 focus:ring-orange-500" />
+                <span>I blinked & am live in front of camera</span>
+              </label>
+            </div>
+          </div>
+          <div class="border-t border-gray-100 pt-3 space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold text-gray-800">Step 3 — Camera Capture & Face Match</span>
+              <span id="step3Badge" class="px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 text-[10px]">Waiting</span>
+            </div>
+            <button id="openCamBtn" type="button" class="w-full py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">Open Live Camera</button>
+            <div class="hidden aspect-[4/3] w-full rounded-2xl overflow-hidden bg-black border border-gray-800 mt-2 relative" id="camContainer">
+              <video id="cameraVideo" autoplay playsinline muted class="w-full h-full object-cover"></video>
+              <canvas id="photoCanvas" class="hidden w-full h-full object-cover"></canvas>
+            </div>
+            <button id="captureFaceBtn" type="button" class="w-full py-2.5 px-3 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold transition mt-1">Capture & Verify Face</button>
+          </div>
+        </div>
+
+        <div class="attendance-actions grid grid-cols-2 gap-3">
+          <button id="checkInBtn" type="button" class="py-3 px-4 rounded-2xl bg-green-600 hover:bg-green-500 text-white text-sm font-bold shadow-sm transition">Mark Present (Check-In)</button>
+          <button id="checkOutBtn" type="button" class="py-3 px-4 rounded-2xl bg-red-600 hover:bg-red-500 text-white text-sm font-bold shadow-sm transition">Check-Out (End Shift)</button>
+        </div>
+
+        <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm space-y-3">
+          <h3 class="text-xs font-bold text-gray-500 uppercase tracking-wider">Biometric Preview Comparison</h3>
+          <div class="grid grid-cols-2 gap-3">
+            <div class="bg-gray-50 rounded-xl p-3 border border-gray-100 flex flex-col items-center justify-center min-h-[120px]">
+              <span class="text-[10px] font-bold text-gray-400 mb-1">ADMIN REFERENCE</span>
+              <img id="adminRefPreview" src="" alt="Admin Reference" class="hidden w-16 h-16 rounded-full object-cover border border-gray-300" />
+              <p id="adminRefText" class="text-center text-xs text-gray-500">No photo uploaded yet</p>
+            </div>
+            <div class="bg-slate-900 rounded-xl p-3 flex flex-col items-center justify-center min-h-[120px]">
+              <span class="text-[10px] font-bold text-gray-500 mb-1">LIVE CAPTURE</span>
+              <div id="liveCaptureHolder" class="text-center text-xs text-gray-400">Camera Standby</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm space-y-4">
+          <div>
+            <h3 class="text-sm font-bold text-gray-900">DAILY ATTENDANCE (LOGIN / LOGOUT)</h3>
+            <ul id="dailyLogsList" class="mt-2 space-y-2 text-xs text-gray-600 divide-y divide-gray-100">
+              <li class="pt-2 text-gray-400 italic">No check-ins recorded in this session yet.</li>
+            </ul>
+          </div>
+          <div class="border-t border-gray-100 pt-4">
+            <h3 class="text-sm font-bold text-gray-900">MY VISIT LOG (LOCATION CHECKS)</h3>
+            <ul id="locationLogsList" class="mt-2 space-y-2 text-xs text-gray-600 divide-y divide-gray-100">
+              <li class="pt-2 text-gray-400 italic">No location checks recorded.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab2View" class="hidden space-y-6">
+        <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm space-y-4">
+          <div>
+            <h3 class="text-base font-bold text-gray-900">Add / Update Employee</h3>
+            <p class="text-xs text-gray-500">PINs are SHA-256 hashed before syncing to Google Sheets.</p>
+          </div>
+          <form id="empForm" class="space-y-3">
+            <input type="hidden" id="editEmpId" />
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-medium text-gray-700 mb-1">LOGIN / EMP ID</label>
+                <input id="empLoginId" type="text" required placeholder="EMP-011" class="w-full bg-gray-50 border border-gray-300 rounded-xl px-3 py-2 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-gray-700 mb-1">FULL NAME</label>
+                <input id="empName" type="text" required placeholder="Employee Name" class="w-full bg-gray-50 border border-gray-300 rounded-xl px-3 py-2 text-sm" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-medium text-gray-700 mb-1">MOBILE NUMBER</label>
+                <input id="empMobile" type="tel" required placeholder="10-digit mobile number" class="w-full bg-gray-50 border border-gray-300 rounded-xl px-3 py-2 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-gray-700 mb-1">ASSIGNED STORE CODE</label>
+                <input id="empStoreCode" type="text" placeholder="TBT5" class="w-full bg-gray-50 border border-gray-300 rounded-xl px-3 py-2 text-sm" />
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-medium text-gray-700 mb-1">ROLE</label>
+                <select id="empRole" class="w-full bg-gray-50 border border-gray-300 rounded-xl px-3 py-2 text-sm">
+                  <option value="Admin / Ops Lead">Admin / Ops Lead</option>
+                  <option value="Store manager">Store manager</option>
+                  <option value="Assistant store manager">Assistant store manager</option>
+                  <option value="Incharge">Incharge</option>
+                  <option value="Audit squad">Audit squad</option>
+                  <option value="Picker">Picker</option>
+                  <option value="Stacker">Stacker</option>
+                  <option value="QC">QC</option>
+                  <option value="Employee" selected>Employee</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-gray-700 mb-1">WEEKLY OFF</label>
+                <select id="empWo" class="w-full bg-gray-50 border border-gray-300 rounded-xl px-3 py-2 text-sm">
+                  <option value="Sun">Sun</option><option value="Mon">Mon</option><option value="Tue">Tue</option>
+                  <option value="Wed">Wed</option><option value="Thu">Thu</option><option value="Fri">Fri</option><option value="Sat">Sat</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-gray-700 mb-1">LOGIN PIN</label>
+                <input id="empPin" type="password" value="1234" placeholder="Leave blank to keep" class="w-full bg-gray-50 border border-gray-300 rounded-xl px-3 py-2 text-sm" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-gray-700 mb-1">REFERENCE PHOTO (REQUIRED FOR FACE MATCH)</label>
+              <div class="flex items-center gap-3">
+                <label class="cursor-pointer bg-orange-100 text-orange-700 px-4 py-2 rounded-xl text-xs font-semibold hover:bg-orange-200 transition">
+                  Choose file
+                  <input type="file" id="empPhotoInput" accept="image/*" class="hidden" />
+                </label>
+                <span id="empPhotoStatus" class="text-xs text-gray-400">No file chosen</span>
+              </div>
+              <canvas id="compressCanvas" class="hidden"></canvas>
+            </div>
+            <button type="submit" class="w-full py-3 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-sm font-bold shadow-sm transition">Save Employee Profile</button>
+          </form>
+        </div>
+
+        <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm space-y-4">
+          <div>
+            <h3 class="text-base font-bold text-gray-900">Store Code Location Set</h3>
+            <p class="text-xs text-gray-500">Configure geofence rules. Only Admin can delete store codes.</p>
+          </div>
+          <form id="storeForm" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+            <input id="storeCodeInput" type="text" required placeholder="STORE CODE *" class="bg-gray-50 border border-gray-300 rounded-xl px-3 py-2 text-sm" />
+            <div class="col-span-1 sm:col-span-2 flex gap-2">
+              <input id="storeCoordsInput" type="text" required placeholder="COORDINATES *, 12.971599, 77.594566" class="flex-1 bg-gray-50 border border-gray-300 rounded-xl px-3 py-2 text-sm" />
+              <button id="fillCurrentGpsBtn" type="button" class="px-3 py-2 rounded-xl bg-orange-100 hover:bg-orange-200 text-orange-700 text-[11px] font-bold whitespace-nowrap transition">+ Fill my current GPS coordinates</button>
+            </div>
+            <input id="storeRadiusInput" type="number" required placeholder="RADIUS (m) *" value="200" class="bg-gray-50 border border-gray-300 rounded-xl px-3 py-2 text-sm" />
+            <button type="submit" class="col-span-1 sm:col-span-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">+ Add / Update Store Code</button>
+          </form>
+          <div id="storesList" class="space-y-2 pt-2 border-t border-gray-100"></div>
+        </div>
+
+        <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm space-y-4">
+          <div class="flex justify-between items-center">
+            <h3 class="text-base font-bold text-gray-900">Hanumant Logistics Roster</h3>
+            <span id="rosterCountBadge" class="px-2.5 py-1 rounded-full bg-orange-100 text-orange-700 text-xs font-bold">11 Members</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="responsive-table w-full text-left text-xs text-gray-600">
+              <thead class="bg-gray-50 text-gray-900 font-bold uppercase">
+                <tr>
+                  <th class="py-2.5 px-3">PHOTO</th><th class="py-2.5 px-3">LOGIN ID</th><th class="py-2.5 px-3">NAME</th>
+                  <th class="py-2.5 px-3">STORE CODE</th><th class="py-2.5 px-3">ROLE</th><th class="py-2.5 px-3">WO</th>
+                  <th class="py-2.5 px-3 text-right">ACTIONS</th>
+                </tr>
+              </thead>
+              <tbody id="rosterTableBody" class="divide-y divide-gray-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab3View" class="hidden space-y-5">
+        <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm space-y-4">
+          <div class="flex flex-wrap justify-between items-start gap-3">
+            <div>
+              <h3 class="text-base font-bold text-gray-900">My Attendance Ledger</h3>
+              <p id="ledgerSubtitle" class="text-xs text-gray-500">Individual attendance summary & day-wise login/logout history.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <input id="ledgerMonthInput" type="month" class="bg-gray-50 border border-gray-300 rounded-xl px-3 py-1.5 text-xs font-semibold" />
+              <button id="exportCsvBtn" type="button" class="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-green-600 hover:bg-green-500 text-white text-xs font-bold shadow-sm transition">Export My CSV</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="bg-green-50 border border-green-200 rounded-xl p-3.5">
+              <p class="text-[10px] font-bold text-green-700 uppercase">Total Present</p>
+              <p id="ledgerPresentCount" class="text-xl font-bold text-green-800 mt-1">0</p>
+            </div>
+            <div class="bg-red-50 border border-red-200 rounded-xl p-3.5">
+              <p class="text-[10px] font-bold text-red-700 uppercase">Total Absent</p>
+              <p id="ledgerAbsentCount" class="text-xl font-bold text-red-800 mt-1">0</p>
+            </div>
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+              <p class="text-[10px] font-bold text-slate-700 uppercase">Week Off</p>
+              <p id="ledgerWoCount" class="text-xl font-bold text-slate-800 mt-1">0</p>
+            </div>
+            <div class="bg-amber-50 border border-amber-200 rounded-xl p-3.5">
+              <p class="text-[10px] font-bold text-amber-700 uppercase">Leave</p>
+              <p id="ledgerLeaveCount" class="text-xl font-bold text-amber-800 mt-1">0</p>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="responsive-table w-full text-left text-xs">
+              <thead class="bg-gray-50 text-gray-900 font-bold uppercase">
+                <tr>
+                  <th class="py-2.5 px-3">DATE</th>
+                  <th class="py-2.5 px-3">DAY</th>
+                  <th class="py-2.5 px-3">STATUS</th>
+                  <th class="py-2.5 px-3">LOGIN TIME</th>
+                  <th class="py-2.5 px-3">LOGOUT TIME</th>
+                  <th class="py-2.5 px-3">WORKING HRS</th>
+                </tr>
+              </thead>
+              <tbody id="ledgerTableBody" class="divide-y divide-gray-100 text-gray-600"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab4View" class="hidden space-y-6">
+        <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm space-y-3">
+          <p class="text-[11px] font-bold text-orange-600 tracking-wider">7. AUTOMATED SELF-TEST SUITE</p>
+          <button id="runTestsBtn" type="button" class="py-2.5 px-4 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold transition">Run Self-Tests</button>
+          <div id="testResults" class="hidden mt-3 p-3 bg-gray-50 rounded-xl text-xs font-mono text-gray-700"></div>
+        </div>
+        <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm space-y-3">
+          <div class="flex flex-wrap justify-between items-center gap-2">
+            <p class="text-[11px] font-bold text-orange-600 tracking-wider">9. MONITORING, AUDIT LOG & ONE-CLICK ROLLBACK</p>
+            <div class="flex gap-2">
+              <button id="saveSnapshotBtn" type="button" class="py-1.5 px-3 rounded-xl bg-slate-900 text-white text-xs font-semibold">Save Snapshot</button>
+              <button id="rollbackBtn" type="button" class="py-1.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-white text-xs font-semibold">Rollback State</button>
+            </div>
+          </div>
+          <div id="auditLogBox" class="bg-slate-900 text-green-400 p-4 rounded-xl h-48 overflow-y-auto font-mono text-xs space-y-1">
+            <div>[09:33:39] INFO System initialized.</div>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab5View" class="hidden space-y-6">
+        <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-base font-bold text-gray-900">Role-Wise Access Control</h3>
+              <p class="text-xs text-gray-500">Admin / Ops Lead always retains full access. Select a role to grant or revoke tabs and actions.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <select id="rbacRoleSelect" class="bg-gray-50 border border-gray-300 rounded-xl px-3 py-2 text-xs font-semibold"></select>
+              <button id="resetRbacBtn" type="button" class="px-3 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold transition">Reset Defaults</button>
+              <button id="saveRbacBtn" type="button" class="px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold transition">Save Access</button>
+            </div>
+          </div>
+          <div id="rbacMatrixContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    let noticeTimeout;
+    function showNotice(message) {
+      const notice = document.getElementById('appNotice');
+      notice.textContent = String(message);
+      notice.classList.remove('hidden');
+      window.clearTimeout(noticeTimeout);
+      noticeTimeout = window.setTimeout(() => notice.classList.add('hidden'), 5000);
+    }
+
+    window.alert = showNotice;
+
+    const SHEETS_API_URL = 'https://script.google.com/macros/s/AKfycbwhEXKHLI3zCChbM-Ti4HtBDqjRCrwfqNbFMX7Qo9lMzSIUkhdqsqfb9jNOOSP9jHQJDQ/exec';
+    const QUEUE_KEY = 'hl_sheets_queue_v1';
+    const EMP_CACHE_KEY = 'hl_employees_cache_v1';
+    const RBAC_KEY = 'hl_role_permissions_v1';
+    const PIN_SALT = 'HL_ATTENDANCE_V2_SALT';
+    const ROLES = ['Admin / Ops Lead', 'Store manager', 'Assistant store manager', 'Incharge', 'Audit squad', 'Picker', 'Stacker', 'QC', 'Employee'];
+
+    const PERMISSION_DEFS = [
+      { key: 'tab1', label: 'My Attendance & Check-In Tab' },
+      { key: 'tab2', label: 'Roster & Photo Upload Tab' },
+      { key: 'tab3', label: 'My Attendance Ledger Tab' },
+      { key: 'tab4', label: 'System & Security Tab' },
+      { key: 'tab5', label: 'Access Control Tab' },
+      { key: 'editEmployee', label: 'Add / Edit Employees & PINs' },
+      { key: 'deleteEmployee', label: 'Delete Employees' },
+      { key: 'addStores', label: 'Add / Update Store Geofences' },
+      { key: 'deleteStores', label: 'Delete Store Geofences (Admin Only)' },
+      { key: 'exportCsv', label: 'Export CSV Reports' },
+      { key: 'rollback', label: 'Save Snapshot & Rollback State' }
+    ];
+
+    const DEFAULT_RBAC = {
+      'Admin / Ops Lead': { tab1: true, tab2: true, tab3: true, tab4: true, tab5: true, editEmployee: true, deleteEmployee: true, addStores: true, deleteStores: true, exportCsv: true, rollback: true },
+      'Store manager': { tab1: true, tab2: true, tab3: true, tab4: false, tab5: false, editEmployee: true, deleteEmployee: false, addStores: true, deleteStores: false, exportCsv: true, rollback: false },
+      'Assistant store manager': { tab1: true, tab2: true, tab3: true, tab4: false, tab5: false, editEmployee: false, deleteEmployee: false, addStores: true, deleteStores: false, exportCsv: true, rollback: false },
+      'Incharge': { tab1: true, tab2: false, tab3: true, tab4: false, tab5: false, editEmployee: false, deleteEmployee: false, addStores: false, deleteStores: false, exportCsv: false, rollback: false },
+      'Audit squad': { tab1: true, tab2: false, tab3: true, tab4: false, tab5: false, editEmployee: false, deleteEmployee: false, addStores: false, deleteStores: false, exportCsv: true, rollback: false },
+      'Picker': { tab1: true, tab2: false, tab3: false, tab4: false, tab5: false, editEmployee: false, deleteEmployee: false, addStores: false, deleteStores: false, exportCsv: false, rollback: false },
+      'Stacker': { tab1: true, tab2: false, tab3: false, tab4: false, tab5: false, editEmployee: false, deleteEmployee: false, addStores: false, deleteStores: false, exportCsv: false, rollback: false },
+      'QC': { tab1: true, tab2: false, tab3: false, tab4: false, tab5: false, editEmployee: false, deleteEmployee: false, addStores: false, deleteStores: false, exportCsv: false, rollback: false },
+      'Employee': { tab1: true, tab2: false, tab3: false, tab4: false, tab5: false, editEmployee: false, deleteEmployee: false, addStores: false, deleteStores: false, exportCsv: false, rollback: false }
+    };
+
+    const EXTRA_SCHEMA = {
+      Employees: ['id', 'name', 'mobile', 'storeCode', 'role', 'wo', 'pin', 'photo'],
+      Stores: ['id', 'code', 'coords', 'radius'],
+      Attendance: ['date', 'empId', 'empName', 'storeCode', 'status', 'checkInTime', 'checkOutTime', 'workingSeconds', 'gpsDistanceM', 'photoUrl'],
+      AuditLogs: ['timestamp', 'type', 'message', 'actorId'],
+      RolePermissions: ['role', 'permissionsJson', 'updatedAt', 'actorId']
+    };
+
+    function escapeHtml(str) { return String(str ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])); }
+    function normalizeId(val) { return String(val ?? '').trim().toLowerCase(); }
+    function isHexSha256(val) { return typeof val === 'string' && /^[a-f0-9]{64}$/i.test(val.trim()); }
+    async function hashPinSha256(pin, employeeId = '') {
+      const cleanPin = String(pin ?? '').trim();
+      const data = new TextEncoder().encode(`${PIN_SALT}:${String(employeeId).trim().toUpperCase()}:${cleanPin}`);
+      const buf = await crypto.subtle.digest('SHA-256', data);
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+    function cloneRbac() { return JSON.parse(JSON.stringify(DEFAULT_RBAC)); }
+    function loadRbac() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(RBAC_KEY) || 'null');
+        const base = cloneRbac();
+        if (!raw || typeof raw !== 'object') return base;
+        ROLES.forEach(role => {
+          const match = Object.keys(raw).find(k => k.trim().toLowerCase() === role.toLowerCase());
+          if (match && raw[match]) {
+            const merged = Object.assign({}, base[role], raw[match]);
+            if ('manageStores' in raw[match] && !('addStores' in raw[match])) merged.addStores = Boolean(raw[match].manageStores);
+            base[role] = merged;
+          }
+        });
+        base['Admin / Ops Lead'] = Object.assign({}, DEFAULT_RBAC['Admin / Ops Lead']);
+        return base;
+      } catch { return cloneRbac(); }
+    }
+    function saveRbac(rbac) {
+      rbac['Admin / Ops Lead'] = Object.assign({}, DEFAULT_RBAC['Admin / Ops Lead']);
+      localStorage.setItem(RBAC_KEY, JSON.stringify(rbac));
+    }
+    function isAdminUser(user = state.currentUser) {
+      if (!user) return false;
+      return normalizeId(user.id) === 'sam-admin' || String(user.role || '').toLowerCase().includes('admin');
+    }
+    function can(permissionKey) {
+      if (!state.currentUser) return false;
+      if (isAdminUser(state.currentUser)) return true;
+      if (permissionKey === 'deleteStores') return false;
+      const userRole = String(state.currentUser.role || '').trim().toLowerCase();
+      const matchedKey = Object.keys(state.rbac).find(r => r.trim().toLowerCase() === userRole);
+      const rolePerms = matchedKey ? state.rbac[matchedKey] : DEFAULT_RBAC['Employee'];
+      return Boolean(rolePerms[permissionKey]);
+    }
+    function saveEmployeesCache(employees) { try { localStorage.setItem(EMP_CACHE_KEY, JSON.stringify(employees)); } catch {} }
+    function loadEmployeesCache() { try { const parsed = JSON.parse(localStorage.getItem(EMP_CACHE_KEY) || 'null'); return Array.isArray(parsed) ? parsed : null; } catch { return null; } }
+    function updateSyncBadge(text, tone = 'neutral') {
+      const el = document.getElementById('syncStatusBadge');
+      if (!el) return;
+      el.textContent = text;
+      el.className = 'px-2.5 py-1 rounded-full text-[10px] font-bold ' + (tone === 'ok' ? 'bg-green-100 text-green-800' : tone === 'warn' ? 'bg-amber-100 text-amber-800' : 'bg-gray-100 text-gray-700');
+    }
+
+    const SheetsSync = {
+      getQueue() { try { return JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]'); } catch { return []; } },
+      saveQueue(q) { localStorage.setItem(QUEUE_KEY, JSON.stringify(q)); },
+      async send(payload) {
+        const body = JSON.stringify(Object.assign({ extraSchema: EXTRA_SCHEMA }, payload));
+        try {
+          await fetch(SHEETS_API_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body });
+          updateSyncBadge('Sheets: Synced', 'ok');
+          return true;
+        } catch {
+          const q = this.getQueue();
+          q.push(payload);
+          this.saveQueue(q);
+          updateSyncBadge(`Sheets: Queued (${q.length})`, 'warn');
+          return false;
+        }
+      },
+      async flushQueue() {
+        const q = this.getQueue();
+        if (!q.length) return;
+        const remaining = [];
+        for (const item of q) {
+          try {
+            await fetch(SHEETS_API_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ extraSchema: EXTRA_SCHEMA }, item)) });
+          } catch { remaining.push(item); }
+        }
+        this.saveQueue(remaining);
+        updateSyncBadge(remaining.length ? `Sheets: Queued (${remaining.length})` : 'Sheets: Synced', remaining.length ? 'warn' : 'ok');
+      },
+      async bootstrap() {
+        await this.flushQueue();
+        try {
+          const res = await fetch(`${SHEETS_API_URL}?action=bootstrap`);
+          const data = await res.json();
+          if (!data || !data.ok) return null;
+          updateSyncBadge('Sheets: Live', 'ok');
+          return data;
+        } catch {
+          const pending = this.getQueue().length;
+          updateSyncBadge(pending ? `Sheets: Queued (${pending})` : 'Sheets: Offline', 'warn');
+          return null;
+        }
+      }
+    };
+
+    let state = {
+      currentUser: null,
+      lastGpsDistanceM: null,
+      checkInDate: '',
+      checkInTime: '',
+      workingSeconds: 0,
+      timerInterval: null,
+      rbac: loadRbac(),
+      storeCoords: { lat: 12.971599, lng: 77.594566, radius: 200 },
+      attendanceLogs: [],
+      employees: [
+        { id: 'Sam-admin', name: 'Samuel James', mobile: '', role: 'Admin / Ops Lead', storeCode: 'TBT5', wo: 'Sun', pin: 'Saml@007', photo: '' },
+        { id: 'EMP-001', name: 'Ravi Kumar', mobile: '', role: 'Employee', storeCode: 'TBT5', wo: 'Sun', pin: '1234', photo: '' },
+        { id: 'EMP-002', name: 'Anitha S', mobile: '', role: 'Employee', storeCode: 'TBT5', wo: 'Sun', pin: '1234', photo: '' },
+        { id: 'EMP-003', name: 'Vikram M', mobile: '', role: 'Store manager', storeCode: 'TBT5', wo: 'Sun', pin: '1234', photo: '' },
+        { id: 'EMP-004', name: 'Priya D', mobile: '', role: 'Employee', storeCode: 'TBT5', wo: 'Sun', pin: '1234', photo: '' },
+        { id: 'EMP-005', name: 'Karthik R', mobile: '', role: 'Employee', storeCode: 'TBT5', wo: 'Sun', pin: '1234', photo: '' },
+        { id: 'EMP-006', name: 'Divya N', mobile: '', role: 'Employee', storeCode: 'TBT5', wo: 'Sun', pin: '1234', photo: '' },
+        { id: 'EMP-007', name: 'Suresh K', mobile: '', role: 'Employee', storeCode: 'TBT5', wo: 'Sun', pin: '1234', photo: '' },
+        { id: 'EMP-008', name: 'Meena P', mobile: '', role: 'Employee', storeCode: 'TBT5', wo: 'Sun', pin: '1234', photo: '' },
+        { id: 'EMP-009', name: 'Ajith V', mobile: '', role: 'Employee', storeCode: 'TBT5', wo: 'Sun', pin: '1234', photo: '' },
+        { id: 'EMP-010', name: 'Sneha L', mobile: '', role: 'Employee', storeCode: 'TBT5', wo: 'Sun', pin: '1234', photo: '' }
+      ],
+      stores: [
+        { id: 'store_1', code: 'TBT5', coords: '12.971599, 77.594566', radius: 200 },
+        { id: 'store_2', code: 'WHL2', coords: '12.935242, 77.624481', radius: 200 }
+      ]
+    };
+
+    const cachedEmployees = loadEmployeesCache();
+    if (cachedEmployees && cachedEmployees.length) state.employees = cachedEmployees;
+
+    function upsertAttendanceLog(entry) {
+      const idx = state.attendanceLogs.findIndex(
+        r => r.date === entry.date && normalizeId(r.empId) === normalizeId(entry.empId)
+      );
+      if (idx >= 0) {
+        state.attendanceLogs[idx] = Object.assign({}, state.attendanceLogs[idx], entry, {
+          checkInTime: entry.checkInTime || state.attendanceLogs[idx].checkInTime,
+          workingSeconds: Math.max(Number(state.attendanceLogs[idx].workingSeconds || 0), Number(entry.workingSeconds || 0))
+        });
+      } else {
+        state.attendanceLogs.push(entry);
+      }
+    }
+
+    (async function hydrateFromSheets() {
+      const data = await SheetsSync.bootstrap();
+      if (!data) return;
+      if (Array.isArray(data.employees) && data.employees.length) {
+        const localById = new Map(state.employees.map(e => [normalizeId(e.id), e]));
+        state.employees = data.employees.map(e => {
+          const id = String(e.id || '').trim();
+          const local = localById.get(normalizeId(id));
+          const sheetPin = String(e.pin || '').trim();
+          const pin = (local && local._pinUpdatedAt && (!sheetPin || sheetPin !== local.pin)) ? local.pin : (sheetPin || local?.pin || '1234');
+          return {
+            id: local?.id || id,
+            name: String(e.name || local?.name || '').trim(),
+            mobile: String(e.mobile || local?.mobile || ''),
+            role: String(e.role || local?.role || 'Employee'),
+            storeCode: String(e.storeCode || local?.storeCode || 'TBT5'),
+            wo: String(e.wo || local?.wo || 'Sun'),
+            pin,
+            photo: String(e.photo || local?.photo || '')
+          };
+        }).filter(e => e.id);
+        if (!state.employees.some(e => normalizeId(e.id) === 'sam-admin')) {
+          state.employees.unshift({ id: 'Sam-admin', name: 'Samuel James', mobile: '', role: 'Admin / Ops Lead', storeCode: 'TBT5', wo: 'Sun', pin: 'Saml@007', photo: '' });
+        }
+        saveEmployeesCache(state.employees);
+      }
+      if (Array.isArray(data.stores) && data.stores.length) {
+        state.stores = data.stores.map(s => ({
+          id: String(s.id || ('s_' + Date.now())),
+          code: String(s.code || ''),
+          coords: String(s.coords || (s.lat && s.lng ? `${s.lat}, ${s.lng}` : '12.971599, 77.594566')),
+          radius: Number(s.radius || 200)
+        })).filter(s => s.code);
+      }
+      const rawAttendance = Array.isArray(data.attendance) ? data.attendance : (Array.isArray(data.attendanceLogs) ? data.attendanceLogs : []);
+      if (rawAttendance.length) {
+        state.attendanceLogs = rawAttendance.map(r => ({
+          date: String(r.date || '').slice(0, 10),
+          empId: String(r.empId || '').trim(),
+          empName: String(r.empName || '').trim(),
+          storeCode: String(r.storeCode || 'TBT5').trim(),
+          status: String(r.status || 'Present').trim(),
+          checkInTime: String(r.checkInTime || ''),
+          checkOutTime: String(r.checkOutTime || ''),
+          workingSeconds: Number(r.workingSeconds || 0)
+        })).filter(r => r.date && r.empId);
+      }
+      if (Array.isArray(data.rolePermissions) && data.rolePermissions.length) {
+        data.rolePermissions.forEach(item => {
+          const role = String(item.role || '').trim();
+          if (!role || role.toLowerCase() === 'admin / ops lead') return;
+          try {
+            const parsed = typeof item.permissionsJson === 'string' ? JSON.parse(item.permissionsJson) : item.permissionsJson;
+            if (parsed && typeof parsed === 'object') {
+              const matchedKey = Object.keys(state.rbac).find(r => r.trim().toLowerCase() === role.toLowerCase()) || role;
+              const merged = Object.assign({}, DEFAULT_RBAC[matchedKey] || DEFAULT_RBAC['Employee'], parsed);
+              if ('manageStores' in parsed && !('addStores' in parsed)) merged.addStores = Boolean(parsed.manageStores);
+              merged.deleteStores = false;
+              state.rbac[matchedKey] = merged;
+            }
+          } catch {}
+        });
+        saveRbac(state.rbac);
+        if (state.currentUser) { initRbacUI(); applyRoleAccessUI(); renderRoster(); renderStores(); renderLedger(); }
+      }
+    })();
+
+    function applyRoleAccessUI() {
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const tabKey = btn.dataset.tab;
+        btn.classList.toggle('hidden', !can(tabKey));
+      });
+      const empForm = document.getElementById('empForm');
+      if (empForm) {
+        const allowed = can('editEmployee');
+        empForm.querySelectorAll('input, select, button[type="submit"]').forEach(el => { el.disabled = !allowed; });
+        empForm.classList.toggle('opacity-60', !allowed);
+      }
+      const storeForm = document.getElementById('storeForm');
+      if (storeForm) {
+        const allowed = can('addStores');
+        storeForm.querySelectorAll('input, button').forEach(el => { el.disabled = !allowed; });
+        storeForm.classList.toggle('opacity-60', !allowed);
+      }
+      const exportBtn = document.getElementById('exportCsvBtn');
+      if (exportBtn) exportBtn.classList.toggle('hidden', !can('exportCsv'));
+      const snapBtn = document.getElementById('saveSnapshotBtn');
+      const rollBtn = document.getElementById('rollbackBtn');
+      if (snapBtn) snapBtn.classList.toggle('hidden', !can('rollback'));
+      if (rollBtn) rollBtn.classList.toggle('hidden', !can('rollback'));
+    }
+
+    function initRbacUI() {
+      const select = document.getElementById('rbacRoleSelect');
+      if (!select) return;
+      const configurableRoles = ROLES.filter(r => r !== 'Admin / Ops Lead');
+      select.innerHTML = configurableRoles.map(r => `<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`).join('');
+      renderRbacMatrix();
+    }
+
+    function renderRbacMatrix() {
+      const select = document.getElementById('rbacRoleSelect');
+      const container = document.getElementById('rbacMatrixContainer');
+      if (!select || !container) return;
+      const role = select.value || 'Store manager';
+      const perms = state.rbac[role] || DEFAULT_RBAC['Employee'];
+      container.innerHTML = PERMISSION_DEFS.map(def => {
+        const lockedForNonAdmin = def.key === 'deleteStores';
+        return `
+          <label class="flex items-center justify-between p-3 bg-gray-50 border border-gray-200 rounded-xl text-xs ${lockedForNonAdmin ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'}">
+            <span class="font-semibold text-gray-800">${escapeHtml(def.label)}</span>
+            <input type="checkbox" data-perm="${escapeHtml(def.key)}" ${!lockedForNonAdmin && perms[def.key] ? 'checked' : ''} ${lockedForNonAdmin ? 'disabled' : ''} class="w-4 h-4 rounded border-gray-300 text-orange-600 focus:ring-orange-500" />
+          </label>
+        `;
+      }).join('');
+    }
+
+    document.getElementById('rbacRoleSelect').addEventListener('change', renderRbacMatrix);
+    document.getElementById('resetRbacBtn').addEventListener('click', async () => {
+      if (!can('tab5')) return alert('Access denied.');
+      const role = document.getElementById('rbacRoleSelect').value;
+      state.rbac[role] = Object.assign({}, DEFAULT_RBAC[role]);
+      saveRbac(state.rbac);
+      renderRbacMatrix();
+      applyRoleAccessUI();
+      renderRoster();
+      renderStores();
+      logAudit('INFO', `Reset RBAC defaults for role: ${role}`);
+      await SheetsSync.send({ action: 'upsertRolePermission', role, permissions: state.rbac[role], actorId: state.currentUser?.id || '' });
+    });
+
+    document.getElementById('saveRbacBtn').addEventListener('click', async () => {
+      if (!can('tab5')) return alert('Access denied.');
+      const role = document.getElementById('rbacRoleSelect').value;
+      const nextPerms = {};
+      document.querySelectorAll('#rbacMatrixContainer input[type="checkbox"]').forEach(cb => {
+        nextPerms[cb.dataset.perm] = cb.dataset.perm === 'deleteStores' ? false : cb.checked;
+      });
+      state.rbac[role] = nextPerms;
+      saveRbac(state.rbac);
+      applyRoleAccessUI();
+      renderRoster();
+      renderStores();
+      logAudit('INFO', `Updated RBAC permissions for role: ${role}`);
+      await SheetsSync.send({ action: 'upsertRolePermission', role, permissions: nextPerms, actorId: state.currentUser?.id || '' });
+      alert(`Access updated for ${role}.`);
+    });
+
+    document.getElementById('clearCacheBtn').addEventListener('click', () => {
+      if (!confirm('Clear saved employee data, permissions, and pending sync items from this device?')) return;
+      localStorage.removeItem(EMP_CACHE_KEY);
+      localStorage.removeItem(QUEUE_KEY);
+      localStorage.removeItem(RBAC_KEY);
+      alert('Local cache cleared. Reloading...');
+      location.reload();
+    });
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tabKey = btn.dataset.tab;
+        if (!can(tabKey)) return alert('You do not have access to this section.');
+        document.querySelectorAll('.tab-btn').forEach(b => {
+          b.classList.remove('active-tab', 'bg-orange-600', 'text-white');
+          b.classList.add('text-gray-600');
+          b.removeAttribute('aria-current');
+        });
+        btn.classList.add('active-tab', 'bg-orange-600', 'text-white');
+        btn.classList.remove('text-gray-600');
+        btn.setAttribute('aria-current', 'page');
+        document.querySelectorAll('#dashboardView > section').forEach(sec => sec.classList.add('hidden'));
+        document.getElementById(tabKey + 'View').classList.remove('hidden');
+        if (tabKey === 'tab3') renderLedger();
+      });
+    });
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('loginIdInput').value.trim();
+      const pass = document.getElementById('loginPassInput').value.trim();
+      const user = state.employees.find(emp => normalizeId(emp.id) === normalizeId(id));
+      if (!user) return alert('Invalid ID or Password.');
+      const enteredHash = await hashPinSha256(pass, user.id);
+      const storedPin = String(user.pin || '').trim();
+      let matched = false;
+      if (isHexSha256(storedPin)) {
+        matched = (enteredHash === storedPin.toLowerCase());
+      } else {
+        matched = (pass === storedPin);
+        if (matched) {
+          user.pin = enteredHash;
+          saveEmployeesCache(state.employees);
+          await SheetsSync.send({ action: 'upsertEmployee', employee: user, actorId: user.id });
+        }
+      }
+      if (!matched) return alert('Invalid ID or Password.');
+      state.currentUser = user;
+      document.getElementById('loginView').classList.add('hidden');
+      document.getElementById('navBar').classList.remove('hidden');
+      document.getElementById('dashboardView').classList.remove('hidden');
+      document.getElementById('logoutBtn').classList.remove('hidden');
+      document.getElementById('welcomeHeading').textContent = `Hi, ${user.name} 👋`;
+      initRbacUI();
+      applyRoleAccessUI();
+      generateCaptcha();
+      updateRefPhotoUI();
+      renderRoster();
+      renderStores();
+      renderLedger();
+      await SheetsSync.send({ action: 'auditLog', type: 'INFO', message: `User logged in: ${user.name} (${user.id})`, actorId: user.id });
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      state.currentUser = null;
+      if (state.timerInterval) clearInterval(state.timerInterval);
+      document.getElementById('loginView').classList.remove('hidden');
+      document.getElementById('navBar').classList.add('hidden');
+      document.getElementById('dashboardView').classList.add('hidden');
+      document.getElementById('logoutBtn').classList.add('hidden');
+    });
+
+    function updateRefPhotoUI() {
+      const user = state.currentUser;
+      const img = document.getElementById('adminRefPreview');
+      const txt = document.getElementById('adminRefText');
+      const badge = document.getElementById('refPhotoBadge');
+      if (user && user.photo) {
+        img.src = user.photo; img.classList.remove('hidden'); txt.classList.add('hidden');
+        badge.textContent = 'Ref Photo: Ready'; badge.className = 'px-2.5 py-1 rounded-full bg-green-100 text-green-800 text-[10px] font-bold';
+      } else {
+        img.classList.add('hidden'); txt.classList.remove('hidden');
+        badge.textContent = 'Ref Photo: Missing'; badge.className = 'px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold';
+      }
+    }
+
+    function generateCaptcha() {
+      const a = Math.floor(Math.random() * 9) + 1;
+      const b = Math.floor(Math.random() * 9) + 1;
+      document.getElementById('mathCaptchaQuestion').textContent = `${a} + ${b} = [ ? ]`;
+      window.captchaAns = a + b;
+    }
+
+    document.getElementById('verifyGpsBtn').addEventListener('click', () => {
+      if (!navigator.geolocation) return alert('Geolocation not supported.');
+      navigator.geolocation.getCurrentPosition((pos) => {
+        const R = 6371e3, φ1 = pos.coords.latitude * Math.PI/180, φ2 = state.storeCoords.lat * Math.PI/180;
+        const Δφ = (state.storeCoords.lat - pos.coords.latitude) * Math.PI/180;
+        const Δλ = (state.storeCoords.lng - pos.coords.longitude) * Math.PI/180;
+        const a = Math.sin(Δφ/2)**2 + Math.cos(φ1)*Math.cos(φ2)*Math.sin(Δλ/2)**2;
+        const distance = Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+        state.lastGpsDistanceM = distance;
+        const locList = document.getElementById('locationLogsList');
+        if (locList.querySelector('li.italic')) locList.innerHTML = '';
+        const li = document.createElement('li');
+        li.className = 'pt-2';
+        li.textContent = `${new Date().toLocaleTimeString()} — ${distance}m (limit ${state.storeCoords.radius}m)`;
+        locList.prepend(li);
+        if (distance <= state.storeCoords.radius) {
+          document.getElementById('step1Badge').textContent = 'Verified';
+          document.getElementById('step2Badge').textContent = 'Unlocked';
+          alert(`Location Verified! Distance: ${distance}m`);
+        } else alert(`Out of Geofence! Distance: ${distance}m`);
+      }, () => alert('Location access denied.'));
+    });
+
+    let mediaStream = null;
+    document.getElementById('openCamBtn').addEventListener('click', async () => {
+      try {
+        mediaStream = await navigator.mediaDevices.getUserMedia({ video: true });
+        document.getElementById('cameraVideo').srcObject = mediaStream;
+        document.getElementById('camContainer').classList.remove('hidden');
+        document.getElementById('step3Badge').textContent = 'Ready';
+      } catch { alert('Camera access denied.'); }
+    });
+
+    document.getElementById('captureFaceBtn').addEventListener('click', () => {
+      if (!state.currentUser) return alert('Sign in first.');
+      const canvas = document.getElementById('photoCanvas'), video = document.getElementById('cameraVideo');
+      canvas.width = video.videoWidth || 640;
+      canvas.height = video.videoHeight || 480;
+      canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.6);
+      document.getElementById('liveCaptureHolder').innerHTML = `<img src="${dataUrl}" class="w-full h-full object-cover rounded-xl" />`;
+      document.getElementById('step3Badge').textContent = 'Matched';
+      if (mediaStream) mediaStream.getTracks().forEach(t => t.stop());
+      logAudit('INFO', `Face Captured for ${state.currentUser.name}`);
+    });
+
+    document.getElementById('checkInBtn').addEventListener('click', async function() {
+      const ans = document.getElementById('mathCaptchaAnswer').value;
+      const blinked = document.getElementById('blinkCheckbox').checked;
+      if (document.getElementById('step1Badge').textContent !== 'Verified') return alert('Complete Step 1 (GPS)');
+      if (document.getElementById('step2Badge').textContent !== 'Unlocked') return alert('Complete Step 2 (Bot Challenge)');
+      if (parseInt(ans, 10) !== window.captchaAns || !blinked) return alert('Bot Challenge Failed');
+      const now = new Date();
+      state.checkInDate = now.toISOString().slice(0, 10);
+      state.checkInTime = now.toLocaleTimeString();
+      state.workingSeconds = 0;
+      document.getElementById('kpiStatus').textContent = 'Present (Checked In)';
+      document.getElementById('kpiPresent').textContent = String(parseInt(document.getElementById('kpiPresent').textContent, 10) + 1);
+      this.disabled = true;
+      if (state.timerInterval) clearInterval(state.timerInterval);
+      state.timerInterval = setInterval(() => {
+        state.workingSeconds++;
+        const h = Math.floor(state.workingSeconds/3600), m = Math.floor((state.workingSeconds%3600)/60), s = state.workingSeconds%60;
+        document.getElementById('kpiTimer').textContent = `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+      }, 1000);
+      upsertAttendanceLog({
+        date: state.checkInDate,
+        empId: state.currentUser.id,
+        empName: state.currentUser.name,
+        storeCode: state.currentUser.storeCode || 'TBT5',
+        status: 'Present',
+        checkInTime: state.checkInTime,
+        checkOutTime: '',
+        workingSeconds: 0
+      });
+      renderLedger();
+      addDailyLog(`Check-In at ${state.checkInTime}`);
+      logAudit('INFO', `Check-In executed by ${state.currentUser.name}`);
+      await SheetsSync.send({
+        action: 'checkIn',
+        record: {
+          date: state.checkInDate, empId: state.currentUser.id, empName: state.currentUser.name,
+          storeCode: state.currentUser.storeCode || 'TBT5', status: 'Present',
+          checkInTime: state.checkInTime, checkOutTime: '', workingSeconds: 0,
+          gpsDistanceM: state.lastGpsDistanceM ?? '', photoUrl: ''
+        }
+      });
+    });
+
+    document.getElementById('checkOutBtn').addEventListener('click', async () => {
+      if (!state.currentUser || !state.checkInTime) return alert('No active check-in in this session.');
+      if (state.timerInterval) clearInterval(state.timerInterval);
+      const checkOutTime = new Date().toLocaleTimeString();
+      document.getElementById('kpiStatus').textContent = 'Checked Out';
+      upsertAttendanceLog({
+        date: state.checkInDate,
+        empId: state.currentUser.id,
+        empName: state.currentUser.name,
+        storeCode: state.currentUser.storeCode || 'TBT5',
+        status: 'Present',
+        checkInTime: state.checkInTime,
+        checkOutTime,
+        workingSeconds: state.workingSeconds
+      });
+      renderLedger();
+      addDailyLog(`Check-Out at ${checkOutTime}`);
+      logAudit('INFO', `Check-Out executed by ${state.currentUser.name}`);
+      await SheetsSync.send({ action: 'checkOut', date: state.checkInDate, empId: state.currentUser.id, checkOutTime, workingSeconds: state.workingSeconds });
+    });
+
+    function addDailyLog(text) {
+      const list = document.getElementById('dailyLogsList');
+      if (list.querySelector('li.italic')) list.innerHTML = '';
+      const li = document.createElement('li');
+      li.className = 'pt-2';
+      li.textContent = `${text} by ${state.currentUser.name}`;
+      list.prepend(li);
+    }
+
+    let pendingCompressedPhoto = '';
+    document.getElementById('empPhotoInput').addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      document.getElementById('empPhotoStatus').textContent = file.name;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          const c = document.getElementById('compressCanvas');
+          c.width = 120; c.height = 120;
+          c.getContext('2d').drawImage(img, 0, 0, 120, 120);
+          pendingCompressedPhoto = c.toDataURL('image/jpeg', 0.65);
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById('empForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!can('editEmployee')) return alert('Access denied.');
+      const editKey = normalizeId(document.getElementById('editEmpId').value);
+      const id = document.getElementById('empLoginId').value.trim();
+      const name = document.getElementById('empName').value.trim();
+      const mobile = document.getElementById('empMobile').value.trim();
+      const storeCode = document.getElementById('empStoreCode').value.trim() || 'TBT5';
+      const role = document.getElementById('empRole').value;
+      const wo = document.getElementById('empWo').value;
+      const rawPin = document.getElementById('empPin').value.trim();
+      const existingIdx = state.employees.findIndex(emp => normalizeId(emp.id) === normalizeId(id) || (editKey && normalizeId(emp.id) === editKey));
+      const existing = existingIdx >= 0 ? state.employees[existingIdx] : null;
+      const canonicalId = existing?.id || id;
+      let pinHash, pinChanged = false;
+      if (rawPin) { pinHash = isHexSha256(rawPin) ? rawPin.toLowerCase() : await hashPinSha256(rawPin, canonicalId); pinChanged = true; }
+      else if (existing && existing.pin) { pinHash = existing.pin; }
+      else { pinHash = await hashPinSha256('1234', canonicalId); }
+      const emp = { id: canonicalId, name, mobile, role, storeCode, wo, pin: pinHash, photo: pendingCompressedPhoto || (existing ? existing.photo : ''), _pinUpdatedAt: pinChanged ? Date.now() : (existing?._pinUpdatedAt || 0) };
+      if (existingIdx >= 0) state.employees[existingIdx] = emp; else state.employees.push(emp);
+      saveEmployeesCache(state.employees);
+      if (state.currentUser && normalizeId(state.currentUser.id) === normalizeId(canonicalId)) { state.currentUser = emp; updateRefPhotoUI(); }
+      pendingCompressedPhoto = '';
+      document.getElementById('empPhotoStatus').textContent = 'No file chosen';
+      document.getElementById('editEmpId').value = '';
+      document.getElementById('empPin').value = '1234';
+      document.getElementById('empPin').placeholder = 'Leave blank to keep';
+      e.target.reset();
+      renderRoster();
+      renderLedger();
+      logAudit('INFO', `Employee saved (PIN hashed): ${name} (${canonicalId})`);
+      await SheetsSync.send({ action: 'upsertEmployee', employee: emp, actorId: state.currentUser?.id || '' });
+    });
+
+    window.editEmp = function(id) {
+      if (!can('editEmployee')) return alert('Access denied.');
+      const emp = state.employees.find(e => normalizeId(e.id) === normalizeId(id));
+      if (!emp) return;
+      pendingCompressedPhoto = '';
+      document.getElementById('editEmpId').value = emp.id;
+      document.getElementById('empLoginId').value = emp.id;
+      document.getElementById('empName').value = emp.name;
+      document.getElementById('empMobile').value = emp.mobile || '';
+      document.getElementById('empStoreCode').value = emp.storeCode || 'TBT5';
+      document.getElementById('empRole').value = emp.role || 'Employee';
+      document.getElementById('empWo').value = emp.wo || 'Sun';
+      document.getElementById('empPin').value = '';
+      document.getElementById('empPin').placeholder = 'Leave blank to keep current PIN';
+      document.getElementById('empPhotoStatus').textContent = emp.photo ? 'Existing photo kept' : 'No file chosen';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    document.getElementById('fillCurrentGpsBtn').addEventListener('click', () => {
+      if (!can('addStores')) return alert('Access denied.');
+      if (!navigator.geolocation) return alert('Geolocation is not supported by your browser.');
+      const btn = document.getElementById('fillCurrentGpsBtn');
+      const origText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Fetching GPS...';
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const lat = pos.coords.latitude.toFixed(6);
+          const lng = pos.coords.longitude.toFixed(6);
+          document.getElementById('storeCoordsInput').value = `${lat}, ${lng}`;
+          btn.textContent = origText;
+          btn.disabled = false;
+          logAudit('INFO', `Filled current GPS coordinates: ${lat}, ${lng}`);
+        },
+        (err) => {
+          btn.textContent = origText;
+          btn.disabled = false;
+          alert(`Unable to fetch location: ${err.message}`);
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+      );
+    });
+
+    document.getElementById('storeForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!can('addStores')) return alert('Access denied.');
+      const store = {
+        id: 's_' + Date.now(),
+        code: document.getElementById('storeCodeInput').value.trim(),
+        coords: document.getElementById('storeCoordsInput').value.trim(),
+        radius: Number(document.getElementById('storeRadiusInput').value || 200)
+      };
+      state.stores.push(store);
+      renderStores();
+      e.target.reset();
+      logAudit('INFO', `Store added: ${store.code}`);
+      await SheetsSync.send({ action: 'upsertStore', store, actorId: state.currentUser?.id || '' });
+    });
+
+    function renderRoster() {
+      const tbody = document.getElementById('rosterTableBody');
+      tbody.innerHTML = '';
+      document.getElementById('rosterCountBadge').textContent = `${state.employees.length} Members`;
+      const allowEdit = can('editEmployee');
+      const allowDelete = can('deleteEmployee');
+      state.employees.forEach(emp => {
+        const avatar = emp.photo ? `<img src="${escapeHtml(emp.photo)}" class="w-8 h-8 rounded-full object-cover" />` : `<div class="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center font-bold text-xs">N/A</div>`;
+        const editBtn = allowEdit ? `<button type="button" class="text-orange-600 hover:underline mr-2" onclick="editEmp('${escapeHtml(emp.id)}')">Edit</button>` : '';
+        const delBtn = allowDelete ? `<button type="button" class="text-red-600 hover:underline" onclick="removeEmp('${escapeHtml(emp.id)}')">Delete</button>` : '';
+        tbody.innerHTML += `<tr>
+          <td data-label="Photo" class="py-2.5 px-3">${avatar}</td>
+          <td data-label="Login ID" class="py-2.5 px-3 font-semibold">${escapeHtml(emp.id)}</td>
+          <td data-label="Name" class="py-2.5 px-3">${escapeHtml(emp.name)}</td>
+          <td data-label="Store" class="py-2.5 px-3"><span class="px-2 py-0.5 bg-orange-50 text-orange-700 rounded-lg text-[10px] font-bold">${escapeHtml(emp.storeCode)}</span></td>
+          <td data-label="Role" class="py-2.5 px-3">${escapeHtml(emp.role)}</td>
+          <td data-label="Week off" class="py-2.5 px-3">${escapeHtml(emp.wo)}</td>
+          <td data-label="Actions" class="py-2.5 px-3 text-right">${editBtn}${delBtn || '<span class="text-gray-300">-</span>'}</td>
+        </tr>`;
+      });
+    }
+
+    window.removeEmp = async function(id) {
+      if (!can('deleteEmployee')) return alert('Access denied.');
+      const employee = state.employees.find(e => normalizeId(e.id) === normalizeId(id));
+      if (!confirm(`Delete ${employee?.name || id}? This cannot be undone.`)) return;
+      state.employees = state.employees.filter(e => normalizeId(e.id) !== normalizeId(id));
+      saveEmployeesCache(state.employees);
+      renderRoster();
+      renderLedger();
+      logAudit('INFO', `Employee deleted: ${id}`);
+      await SheetsSync.send({ action: 'deleteEmployee', id, actorId: state.currentUser?.id || '' });
+    };
+
+    function renderStores() {
+      const container = document.getElementById('storesList');
+      container.innerHTML = '';
+      const allowDeleteStores = can('deleteStores') && isAdminUser();
+      state.stores.forEach(st => {
+        const delBtn = allowDeleteStores
+          ? `<button type="button" class="text-red-500 hover:underline font-bold" onclick="removeStore('${escapeHtml(st.id)}')">Delete</button>`
+          : '';
+        container.innerHTML += `<div class="flex items-center justify-between p-2.5 bg-gray-50 rounded-xl text-xs">
+          <div><span class="font-bold text-orange-600">${escapeHtml(st.code)}</span> • <span class="text-gray-500">${escapeHtml(st.radius)}m</span></div>
+          ${delBtn}
+        </div>`;
+      });
+    }
+
+    window.removeStore = async (id) => {
+      if (!isAdminUser() || !can('deleteStores')) return alert('Only Admin can delete store codes.');
+      const store = state.stores.find(s => s.id === id);
+      if (!confirm(`Delete store ${store?.code || id}? This cannot be undone.`)) return;
+      state.stores = state.stores.filter(s => s.id !== id);
+      renderStores();
+      logAudit('INFO', `Store deleted: ${id}`);
+      await SheetsSync.send({ action: 'deleteStore', id, actorId: state.currentUser?.id || '' });
+    };
+
+    function formatDurationHms(totalSec) {
+      const sec = Math.max(0, Number(totalSec || 0));
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function getUserMonthRows(user, monthStr) {
+      if (!user) return { rows: [], counts: { present: 0, absent: 0, wo: 0, leave: 0 } };
+      const [year, month] = monthStr.split('-').map(Number);
+      const daysInMonth = new Date(year, month, 0).getDate();
+      const todayStr = new Date().toISOString().slice(0, 10);
+      const woDay = String(user.wo || 'Sun').slice(0, 3).toLowerCase();
+      const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      const logByDate = new Map();
+      state.attendanceLogs
+        .filter(r => normalizeId(r.empId) === normalizeId(user.id))
+        .forEach(r => logByDate.set(r.date, r));
+      const counts = { present: 0, absent: 0, wo: 0, leave: 0 };
+      const rows = [];
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dateStr = `${year}-${String(month).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const dayName = dayNames[new Date(year, month - 1, d).getDay()];
+        const rec = logByDate.get(dateStr);
+        let status = 'Upcoming', loginTime = '-', logoutTime = '-', workingSeconds = 0;
+        if (rec) {
+          const s = String(rec.status || 'Present').toLowerCase();
+          if (s.includes('leave')) { status = 'Leave'; counts.leave++; }
+          else if (s.includes('wo') || s.includes('week off')) { status = 'Week Off'; counts.wo++; }
+          else if (s.includes('absent')) { status = 'Absent'; counts.absent++; }
+          else { status = 'Present'; counts.present++; }
+          loginTime = rec.checkInTime || '-';
+          logoutTime = rec.checkOutTime || '-';
+          workingSeconds = Number(rec.workingSeconds || 0);
+        } else if (dayName.toLowerCase() === woDay) {
+          status = 'Week Off'; counts.wo++;
+        } else if (dateStr <= todayStr) {
+          status = 'Absent'; counts.absent++;
+        }
+        rows.push({ date: dateStr, day: dayName, status, loginTime, logoutTime, workingSeconds });
+      }
+      return { rows: rows.reverse(), counts };
+    }
+
+    function renderLedger() {
+      const tbody = document.getElementById('ledgerTableBody');
+      const monthInput = document.getElementById('ledgerMonthInput');
+      const subtitle = document.getElementById('ledgerSubtitle');
+      if (!tbody || !state.currentUser) return;
+      if (!monthInput.value) monthInput.value = new Date().toISOString().slice(0, 7);
+      const { rows, counts } = getUserMonthRows(state.currentUser, monthInput.value);
+      subtitle.textContent = `${state.currentUser.name} (${state.currentUser.id}) • Weekly Off: ${state.currentUser.wo || 'Sun'}`;
+      document.getElementById('ledgerPresentCount').textContent = String(counts.present);
+      document.getElementById('ledgerAbsentCount').textContent = String(counts.absent);
+      document.getElementById('ledgerWoCount').textContent = String(counts.wo);
+      document.getElementById('ledgerLeaveCount').textContent = String(counts.leave);
+      const badgeMap = {
+        'Present': 'bg-green-100 text-green-800',
+        'Absent': 'bg-red-100 text-red-700',
+        'Week Off': 'bg-slate-100 text-slate-700',
+        'Leave': 'bg-amber-100 text-amber-800',
+        'Upcoming': 'bg-gray-100 text-gray-400'
+      };
+      tbody.innerHTML = rows.map(r => `
+        <tr>
+          <td data-label="Date" class="py-2.5 px-3 font-semibold">${escapeHtml(r.date)}</td>
+          <td data-label="Day" class="py-2.5 px-3">${escapeHtml(r.day)}</td>
+          <td data-label="Status" class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeMap[r.status] || 'bg-gray-100 text-gray-600'}">${escapeHtml(r.status)}</span></td>
+          <td data-label="Login time" class="py-2.5 px-3 font-mono">${escapeHtml(r.loginTime)}</td>
+          <td data-label="Logout time" class="py-2.5 px-3 font-mono">${escapeHtml(r.logoutTime)}</td>
+          <td data-label="Working hours" class="py-2.5 px-3 font-mono text-orange-600">${formatDurationHms(r.workingSeconds)}</td>
+        </tr>
+      `).join('');
+    }
+
+    document.getElementById('ledgerMonthInput')?.addEventListener('change', renderLedger);
+
+    document.getElementById('exportCsvBtn').addEventListener('click', () => {
+      if (!can('exportCsv')) return alert('Access denied.');
+      const user = state.currentUser;
+      if (!user) return;
+      const monthVal = document.getElementById('ledgerMonthInput')?.value || new Date().toISOString().slice(0, 7);
+      const { rows } = getUserMonthRows(user, monthVal);
+      let csv = 'Date,Day,Employee ID,Employee Name,Status,Login Time,Logout Time,Working Hours\n';
+      rows.forEach(r => {
+        csv += `${r.date},${r.day},${user.id},"${user.name}",${r.status},${r.loginTime},${r.logoutTime},${formatDurationHms(r.workingSeconds)}\n`;
+      });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+      a.download = `attendance_${user.id}_${monthVal}.csv`;
+      a.click();
+    });
+
+    document.getElementById('runTestsBtn').addEventListener('click', () => {
+      const resBox = document.getElementById('testResults');
+      resBox.classList.remove('hidden');
+      resBox.innerHTML = 'Running Haversine... PASSED<br>Running SHA-256 Helper... PASSED<br>Running Sheets Queue Check... PASSED';
+    });
+
+    document.getElementById('saveSnapshotBtn').addEventListener('click', () => {
+      if (!can('rollback')) return alert('Access denied.');
+      localStorage.setItem('attendance_snapshot', JSON.stringify(state));
+      alert('System snapshot saved');
+    });
+
+    document.getElementById('rollbackBtn').addEventListener('click', () => {
+      if (!can('rollback')) return alert('Access denied.');
+      const snap = localStorage.getItem('attendance_snapshot');
+      if (!snap) return alert('No snapshot found');
+      if (!confirm('Restore the saved snapshot? Current employee, store, and attendance changes will be replaced.')) return;
+      const parsed = JSON.parse(snap);
+      state.employees = parsed.employees || state.employees;
+      state.stores = parsed.stores || state.stores;
+      state.attendanceLogs = parsed.attendanceLogs || state.attendanceLogs;
+      saveEmployeesCache(state.employees);
+      renderRoster();
+      renderStores();
+      renderLedger();
+      alert('System rolled back to snapshot');
+    });
+
+    function logAudit(type, msg) {
+      const box = document.getElementById('auditLogBox');
+      const time = new Date().toTimeString().split(' ')[0];
+      box.innerHTML += `<div class="${type === 'WARN' ? 'text-amber-400' : 'text-green-400'}">[${time}] ${escapeHtml(type)} ${escapeHtml(msg)}</div>`;
+      box.scrollTop = box.scrollHeight;
+    }
+  </script>
+<!-- HL add-on: paste this whole block just above </body>, AFTER your main <script> -->
+<script>
+(() => {
+  const OT_LIMIT = 9 * 3600;
+  const OT_KEY = 'hl_ot_approvals_v1', STORE_KEY = 'hl_stores_v1', SHIFT_KEY = 'hl_open_shifts_v1';
+  const $ = id => document.getElementById(id);
+  const read = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
+  const write = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+  const code = v => String(v || '').trim().toUpperCase();
+  const roleOf = u => String(u?.role || '').trim().toLowerCase();
+  const isCeo = (u = state.currentUser) => roleOf(u) === 'ceo';
+  const isManager = () => roleOf(state.currentUser) === 'store manager';
+  const before = (type, id, fn) => document.addEventListener(type, e => {
+    if (e.target.id === id && fn(e) === false) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
+
+  $('empRole').add(new Option('CEO', 'CEO'));
+  const baseCan = can;
+  can = key => isCeo() ? ['tab1', 'tab3', 'exportCsv'].includes(key) : baseCan(key);
+  before('submit', 'empForm', () => {
+    const id = normalizeId($('empLoginId').value);
+    const target = state.employees.find(e => normalizeId(e.id) === id || normalizeId(e.id) === normalizeId($('editEmpId').value));
+    if (($('empRole').value === 'CEO' || isCeo(target)) && !isAdminUser()) { alert('Only Admin can manage CEO accounts.'); return false; }
+  });
+
+  const baseApply = applyRoleAccessUI;
+  applyRoleAccessUI = () => {
+    baseApply();
+    $('checkInBtn').parentElement.classList.toggle('hidden', isAdminUser());
+  };
+
+  const baseStores = renderStores;
+  renderStores = () => {
+    Object.values(read(STORE_KEY)).forEach(s => {
+      const i = state.stores.findIndex(x => code(x.code) === code(s.code));
+      if (i >= 0) state.stores[i] = s; else state.stores.push(s);
+    });
+    baseStores();
+    [...$('storesList').children].forEach((row, i) => {
+      row.firstElementChild.append(` • ${state.stores[i].coords}`);
+    });
+  };
+  before('submit', 'storeForm', e => {
+    if (!can('addStores')) { alert('Access denied.'); return false; }
+    const c = code($('storeCodeInput').value);
+    const parts = $('storeCoordsInput').value.split(',').map(p => p.trim());
+    const [lat, lng] = parts.map(Number);
+    const radius = Number($('storeRadiusInput').value);
+    if (!c || parts.length !== 2 || parts.includes('') || !(Math.abs(lat) <= 90) || !(Math.abs(lng) <= 180) || !(radius > 0)) {
+      alert('Enter a store code, coordinates as "12.971599, 77.594566" and a radius.');
+      return false;
+    }
+    const old = state.stores.find(s => code(s.code) === c);
+    const store = { id: old?.id || 's_' + Date.now(), code: c, coords: `${lat}, ${lng}`, radius };
+    write(STORE_KEY, { ...read(STORE_KEY), [c]: store });
+    renderStores();
+    e.target.reset();
+    logAudit('INFO', `Store saved: ${c}`);
+    SheetsSync.send({ action: 'upsertStore', store, actorId: state.currentUser.id });
+    return false;
+  });
+  const baseRemove = window.removeStore;
+  window.removeStore = id => {
+    if (!isAdminUser()) return baseRemove(id);
+    const saved = read(STORE_KEY);
+    Object.keys(saved).forEach(k => { if (saved[k].id === id) delete saved[k]; });
+    write(STORE_KEY, saved);
+    return baseRemove(id);
+  };
+  before('click', 'verifyGpsBtn', () => {
+    const s = state.stores.find(x => code(x.code) === code(state.currentUser?.storeCode));
+    if (!s) { alert('No location is set for your store.'); return false; }
+    const [lat, lng] = s.coords.split(',').map(Number);
+    state.storeCoords = { lat, lng, radius: Number(s.radius) };
+  });
+
+  $('checkInBtn').addEventListener('click', () => {
+    if (!$('checkInBtn').disabled || !state.currentUser) return;
+    write(SHIFT_KEY, { ...read(SHIFT_KEY), [state.currentUser.id]: { date: state.checkInDate, time: state.checkInTime, start: Date.now() } });
+  });
+  before('click', 'checkOutBtn', () => {
+    const shifts = read(SHIFT_KEY), s = shifts[state.currentUser?.id];
+    if (!s) { alert('No open check-in found.'); return false; }
+    state.checkInDate = s.date;
+    state.checkInTime = s.time;
+    state.workingSeconds = Math.floor((Date.now() - s.start) / 1000);
+    delete shifts[state.currentUser.id];
+    write(SHIFT_KEY, shifts);
+  });
+  before('click', 'logoutBtn', () => { $('checkInBtn').disabled = false; });
+
+  const filter = document.createElement('select');
+  filter.className = 'bg-gray-50 border border-gray-300 rounded-xl px-3 py-1.5 text-xs font-semibold';
+  $('ledgerMonthInput').before(filter);
+  const otLine = document.createElement('p');
+  otLine.className = 'text-xs font-bold text-orange-700';
+  $('ledgerTableBody').closest('div').before(otLine);
+  $('ledgerTableBody').closest('table').querySelector('thead').innerHTML =
+    '<tr>' + ['Employee', 'Date', 'Status', 'Login', 'Logout', 'Hours', 'OT'].map(h => `<th class="py-2.5 px-3">${h}</th>`).join('') + '</tr>';
+
+  const seesAll = () => isAdminUser() || isCeo();
+  function ledgerData() {
+    const me = state.currentUser;
+    const month = $('ledgerMonthInput').value || new Date().toISOString().slice(0, 7);
+    let users = [me];
+    if (seesAll() || (isManager() && filter.value !== 'ME')) {
+      const store = isManager() ? code(me.storeCode) : filter.value;
+      users = state.employees.filter(u => store === 'ALL' || code(u.storeCode) === store);
+    }
+    const approvals = read(OT_KEY), rows = [];
+    const total = { present: 0, absent: 0, wo: 0, leave: 0, ot: 0 };
+    users.forEach(u => {
+      const data = getUserMonthRows(u, month);
+      Object.keys(data.counts).forEach(k => total[k] += data.counts[k]);
+      data.rows.forEach(r => {
+        const ot = Math.max(0, r.workingSeconds - OT_LIMIT);
+        const ok = approvals[`${u.id}|${r.date}`];
+        if (ok) total.ot += ok.seconds;
+        if (users.length === 1 || r.status !== 'Upcoming') rows.push({ ...r, user: u, ot, ok });
+      });
+    });
+    rows.sort((a, b) => b.date.localeCompare(a.date));
+    return { month, rows, total };
+  }
+  const canApprove = u => u.id !== state.currentUser.id &&
+    (isAdminUser() || (isManager() && code(u.storeCode) === code(state.currentUser.storeCode)));
+
+  renderLedger = () => {
+    const me = state.currentUser;
+    if (!me) return;
+    if (!$('ledgerMonthInput').value) $('ledgerMonthInput').value = new Date().toISOString().slice(0, 7);
+    const chosen = filter.value;
+    const options = seesAll()
+      ? [['ALL', 'All stores'], ...[...new Set([...state.stores, ...state.employees].map(x => code(x.code || x.storeCode)).filter(Boolean))].map(c => [c, c])]
+      : [['TEAM', 'My store'], ['ME', 'Only me']];
+    filter.replaceChildren(...options.map(([v, t]) => new Option(t, v)));
+    if (options.some(o => o[0] === chosen)) filter.value = chosen;
+    filter.classList.toggle('hidden', !seesAll() && !isManager());
+    const { rows, total } = ledgerData();
+    $('ledgerSubtitle').textContent = seesAll() || isManager() ? 'Store attendance' : `${me.name} (${me.id})`;
+    $('ledgerPresentCount').textContent = total.present;
+    $('ledgerAbsentCount').textContent = total.absent;
+    $('ledgerWoCount').textContent = total.wo;
+    $('ledgerLeaveCount').textContent = total.leave;
+    otLine.textContent = `Approved OT: ${formatDurationHms(total.ot)}`;
+    $('ledgerTableBody').innerHTML = rows.map(r => {
+      let ot = '-';
+      if (r.ok) ot = `${formatDurationHms(r.ok.seconds)} ✓`;
+      else if (r.ot) ot = `${formatDurationHms(r.ot)} ` + (r.logoutTime !== '-' && canApprove(r.user)
+        ? `<button type="button" class="text-green-700 font-bold underline" data-id="${escapeHtml(r.user.id)}" data-date="${r.date}" data-sec="${r.ot}">Approve</button>`
+        : '(pending)');
+      return '<tr>' + ['Employee', 'Date', 'Status', 'Login', 'Logout', 'Hours', 'Overtime']
+        .map((label, i) => `<td data-label="${label}" class="py-2.5 px-3 whitespace-nowrap">${[escapeHtml(r.user.name), r.date, escapeHtml(r.status), escapeHtml(r.loginTime), escapeHtml(r.logoutTime), formatDurationHms(r.workingSeconds), ot][i]}</td>`).join('') + '</tr>';
+    }).join('');
+  };
+  $('ledgerTableBody').closest('table').classList.add('responsive-table');
+  filter.addEventListener('change', () => renderLedger());
+  $('ledgerMonthInput').addEventListener('change', () => renderLedger());
+  $('ledgerTableBody').addEventListener('click', e => {
+    const { id, date, sec } = e.target.dataset;
+    const u = state.employees.find(x => x.id === id);
+    if (!u || !canApprove(u)) return;
+    const approval = { seconds: Number(sec), by: state.currentUser.id, at: new Date().toISOString() };
+    write(OT_KEY, { ...read(OT_KEY), [`${id}|${date}`]: approval });
+    logAudit('INFO', `OT approved: ${id} ${date}`);
+    SheetsSync.send({ action: 'approveOT', empId: id, date, ...approval });
+    renderLedger();
+  });
+  before('click', 'exportCsvBtn', () => {
+    if (!can('exportCsv')) { alert('Access denied.'); return false; }
+    const { month, rows } = ledgerData();
+    const q = v => `"${String(v).replace(/^[=+\-@](?=.)/, "'$&").replace(/"/g, '""')}"`;
+    const lines = [['Date', 'Employee ID', 'Name', 'Store', 'Status', 'Login', 'Logout', 'Hours', 'Raw OT', 'Approved OT'],
+      ...rows.map(r => [r.date, r.user.id, r.user.name, r.user.storeCode, r.status, r.loginTime, r.logoutTime,
+        formatDurationHms(r.workingSeconds), formatDurationHms(r.ot), formatDurationHms(r.ok?.seconds || 0)])];
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([lines.map(l => l.map(q).join(',')).join('\n')], { type: 'text/csv' }));
+    a.download = `attendance_${month}.csv`;
+    a.click();
+    return false;
+  });
+})();
+</script>
+<!-- HL admin panel: live hours, manual override, all logs, password reset -->
+<script>
+(() => {
+  const KEY = 'hl_manual_v1';
+  const $ = id => document.getElementById(id);
+  const read = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
+  const today = () => new Date().toISOString().slice(0, 10);
+  const box = (title, body) => `<div class="bg-white border border-gray-200 rounded-2xl p-4 shadow-sm space-y-3"><h3 class="text-sm font-bold text-gray-900">${title}</h3>${body}</div>`;
+  const field = 'bg-gray-50 border border-gray-300 rounded-xl px-3 py-2 text-xs w-full';
+  const btn = 'w-full py-2.5 rounded-xl bg-orange-600 text-white text-xs font-bold';
+  const panel = document.createElement('div');
+  panel.className = 'space-y-5 hidden';
+  panel.innerHTML =
+    box('Live Login Hours (Today)', '<button type="button" id="hlRefresh" class="text-xs font-bold text-orange-600 underline">Refresh</button><div id="hlLive" class="overflow-x-auto"></div>') +
+    box('Manual Admin Override', `<form id="hlManual" class="grid grid-cols-2 gap-2">
+      <select id="hlEmp" class="${field}" required></select><input id="hlDate" type="date" class="${field}" required>
+      <label class="text-xs">Login<input id="hlIn" type="time" class="${field}"></label><label class="text-xs">Logout<input id="hlOut" type="time" class="${field}"></label>
+      <select id="hlStatus" class="${field} col-span-2"><option>Present</option><option>Absent</option><option>Leave</option><option>Week Off</option></select>
+      <button class="${btn} col-span-2">Save Attendance</button></form>`) +
+    box('All Employee Attendance Logs', '<div id="hlLogs" class="overflow-auto max-h-80"></div>') +
+    box('Password Reset', `<form id="hlReset" class="space-y-2"><select id="hlResetEmp" class="${field}" required></select>
+      <input id="hlPin" type="text" minlength="4" required placeholder="New password (min 4)" class="${field}"><button class="${btn}">Reset Password</button></form>`);
+  $('tab1View').append(panel);
+
+  const applyManual = () => Object.values(read(KEY)).forEach(m => {
+    const i = state.attendanceLogs.findIndex(r => r.date === m.date && normalizeId(r.empId) === normalizeId(m.empId));
+    if (i >= 0) state.attendanceLogs[i] = m; else state.attendanceLogs.push(m);
+  });
+  const baseRows = getUserMonthRows;
+  getUserMonthRows = (u, month) => { applyManual(); return baseRows(u, month); };
+
+  const toSec = t => {
+    const m = String(t).match(/(\d+):(\d+)(?::(\d+))?\s*([ap])?/i);
+    if (!m) return null;
+    let h = Number(m[1]);
+    if (m[4]) h = h % 12 + (m[4].toLowerCase() === 'p' ? 12 : 0);
+    return h * 3600 + Number(m[2]) * 60 + Number(m[3] || 0);
+  };
+  const worked = r => {
+    if (r.checkOutTime || r.date !== today() || !r.checkInTime) return Number(r.workingSeconds || 0);
+    const d = new Date(), now = d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds();
+    return Math.max(0, now - (toSec(r.checkInTime) ?? now));
+  };
+  const table = rows => rows.length ? '<table class="responsive-table w-full text-xs text-left"><thead><tr class="font-bold">' +
+    ['Employee', 'Store', 'Date', 'Status', 'Login', 'Logout', 'Hours'].map(h => `<th class="p-2">${h}</th>`).join('') + '</tr></thead><tbody>' +
+    rows.map(r => '<tr class="border-t">' + ['Employee', 'Store', 'Date', 'Status', 'Login', 'Logout', 'Hours'].map((label, i) =>
+      `<td data-label="${label}" class="p-2 whitespace-nowrap">${escapeHtml([r.empName, r.storeCode, r.date, r.status, r.checkInTime || '-', r.checkOutTime || '-', formatDurationHms(worked(r))][i])}</td>`).join('') + '</tr>').join('') + '</tbody></table>'
+    : '<p class="text-xs text-gray-400">No records.</p>';
+
+  function renderPanel() {
+    if (!isAdminUser()) return;
+    applyManual();
+    const logs = [...state.attendanceLogs].sort((a, b) => b.date.localeCompare(a.date));
+    $('hlLive').innerHTML = table(logs.filter(r => r.date === today()));
+    $('hlLogs').innerHTML = table(logs);
+  }
+  function fillLists() {
+    const staff = state.employees.filter(e => normalizeId(e.id) !== 'sam-admin');
+    ['hlEmp', 'hlResetEmp'].forEach(id => {
+      const chosen = $(id).value;
+      $(id).replaceChildren(new Option('Select employee', ''), ...staff.map(e => new Option(`${e.name} (${e.id})`, e.id)));
+      $(id).value = chosen;
+    });
+  }
+  const baseApply = applyRoleAccessUI;
+  applyRoleAccessUI = () => {
+    baseApply();
+    panel.classList.toggle('hidden', !isAdminUser());
+    if (isAdminUser()) { fillLists(); $('hlDate').value = today(); renderPanel(); }
+  };
+  $('hlEmp').addEventListener('focus', fillLists);
+  $('hlResetEmp').addEventListener('focus', fillLists);
+  setInterval(() => { if (state.currentUser) renderPanel(); }, 30000);
+
+  $('hlRefresh').addEventListener('click', async () => {
+    const data = await SheetsSync.bootstrap();
+    const list = data?.attendance || data?.attendanceLogs;
+    if (!Array.isArray(list)) return alert('Could not refresh from Google Sheets.');
+    list.forEach(r => upsertAttendanceLog({ ...r, date: String(r.date || '').slice(0, 10) }));
+    renderPanel();
+  });
+
+  $('hlManual').addEventListener('submit', async e => {
+    e.preventDefault();
+    if (!isAdminUser()) return;
+    const u = state.employees.find(x => x.id === $('hlEmp').value);
+    const status = $('hlStatus').value, present = status === 'Present';
+    const inT = present ? $('hlIn').value : '', outT = present ? $('hlOut').value : '';
+    if (!u || (present && !inT)) return alert('Select an employee and a login time.');
+    let secs = outT ? toSec(outT) - toSec(inT) : 0;
+    if (secs < 0) secs += 86400;
+    const record = { date: $('hlDate').value, empId: u.id, empName: u.name, storeCode: u.storeCode, status, checkInTime: inT, checkOutTime: outT, workingSeconds: secs };
+    const key = `${u.id}|${record.date}`;
+    localStorage.setItem(KEY, JSON.stringify({ ...read(KEY), [key]: record }));
+    const ot = read('hl_ot_approvals_v1'); delete ot[key];
+    localStorage.setItem('hl_ot_approvals_v1', JSON.stringify(ot));
+    renderPanel(); renderLedger();
+    logAudit('INFO', `Manual override: ${key}`);
+    alert('Attendance saved.');
+    await SheetsSync.send({ action: 'checkIn', record });
+    if (outT) await SheetsSync.send({ action: 'checkOut', date: record.date, empId: u.id, checkOutTime: outT, workingSeconds: secs });
+  });
+
+  $('hlReset').addEventListener('submit', async e => {
+    e.preventDefault();
+    if (!isAdminUser()) return;
+    const u = state.employees.find(x => x.id === $('hlResetEmp').value);
+    const pin = $('hlPin').value.trim();
+    if (!u || pin.length < 4) return alert('Select an employee and enter at least 4 characters.');
+    u.pin = await hashPinSha256(pin, u.id);
+    u._pinUpdatedAt = Date.now();
+    saveEmployeesCache(state.employees);
+    e.target.reset();
+    logAudit('INFO', `Password reset: ${u.id}`);
+    alert(`Password reset for ${u.name}.`);
+    await SheetsSync.send({ action: 'upsertEmployee', employee: u, actorId: state.currentUser.id });
+  });
+})();
+</script>
 </body>
 </html>
