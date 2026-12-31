@@ -187,10 +187,6 @@
                 <span id="mathCaptchaQuestion" class="font-mono text-sm font-bold text-orange-600">--</span>
                 <input id="mathCaptchaAnswer" type="number" placeholder="?" class="w-20 bg-white border-b-2 border-orange-500 focus:outline-none px-2 py-1 text-center font-bold text-sm" />
               </div>
-              <label class="flex items-center gap-2 text-xs text-gray-700 cursor-pointer">
-                <input type="checkbox" id="blinkCheckbox" class="rounded border-gray-300 text-orange-600 focus:ring-orange-500" />
-                <span>I blinked & am live in front of camera</span>
-              </label>
             </div>
           </div>
           <div class="border-t border-gray-100 pt-3 space-y-2">
@@ -203,7 +199,7 @@
               <video id="cameraVideo" autoplay playsinline muted class="w-full h-full object-cover"></video>
               <canvas id="photoCanvas" class="hidden w-full h-full object-cover"></canvas>
             </div>
-            <button id="captureFaceBtn" type="button" class="w-full py-2.5 px-3 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold transition mt-1">Capture & Verify Face</button>
+            <button id="captureFaceBtn" type="button" class="w-full py-2.5 px-3 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold transition mt-1">Verify face (look at camera and blink)</button>
           </div>
         </div>
 
@@ -910,25 +906,11 @@
       } catch { alert('Camera access denied.'); }
     });
 
-    document.getElementById('captureFaceBtn').addEventListener('click', () => {
-      if (!state.currentUser) return alert('Sign in first.');
-      const canvas = document.getElementById('photoCanvas'), video = document.getElementById('cameraVideo');
-      canvas.width = video.videoWidth || 640;
-      canvas.height = video.videoHeight || 480;
-      canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.6);
-      document.getElementById('liveCaptureHolder').innerHTML = `<img src="${dataUrl}" class="w-full h-full object-cover rounded-xl" />`;
-      document.getElementById('step3Badge').textContent = 'Matched';
-      if (mediaStream) mediaStream.getTracks().forEach(t => t.stop());
-      logAudit('INFO', `Face Captured for ${state.currentUser.name}`);
-    });
-
     document.getElementById('checkInBtn').addEventListener('click', async function() {
       const ans = document.getElementById('mathCaptchaAnswer').value;
-      const blinked = document.getElementById('blinkCheckbox').checked;
-      if (document.getElementById('step1Badge').textContent !== 'Verified') return alert('Complete Step 1 (GPS)');
+            if (document.getElementById('step1Badge').textContent !== 'Verified') return alert('Complete Step 1 (GPS)');
       if (document.getElementById('step2Badge').textContent !== 'Unlocked') return alert('Complete Step 2 (Bot Challenge)');
-      if (parseInt(ans, 10) !== window.captchaAns || !blinked) return alert('Bot Challenge Failed');
+      if (parseInt(ans, 10) !== window.captchaAns || !window.hlFaceOk) return alert('Bot Challenge Failed');
       const now = new Date();
       state.checkInDate = now.toISOString().slice(0, 10);
       state.checkInTime = now.toLocaleTimeString();
@@ -1006,8 +988,9 @@
         const img = new Image();
         img.onload = () => {
           const c = document.getElementById('compressCanvas');
-          c.width = 120; c.height = 120;
-          c.getContext('2d').drawImage(img, 0, 0, 120, 120);
+          c.width = 240; c.height = 240;
+          const m = Math.min(img.width, img.height);
+          c.getContext('2d').drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, 240, 240);
           pendingCompressedPhoto = c.toDataURL('image/jpeg', 0.65);
         };
         img.src = ev.target.result;
@@ -1394,7 +1377,7 @@
   otLine.className = 'text-xs font-bold text-orange-700';
   $('ledgerTableBody').closest('div').before(otLine);
   $('ledgerTableBody').closest('table').querySelector('thead').innerHTML =
-    '<tr>' + ['Employee', 'Date', 'Status', 'Login', 'Logout', 'Hours', 'OT'].map(h => `<th class="py-2.5 px-3">${h}</th>`).join('') + '</tr>';
+    '<tr>' + ['Employee', 'Date', 'Status', 'Login', 'Logout', 'Hours', 'OT hours'].map(h => `<th class="py-2.5 px-3">${h}</th>`).join('') + '</tr>';
 
   const seesAll = () => isAdminUser() || isCeo();
   function ledgerData() {
@@ -1405,6 +1388,8 @@
       const store = isManager() ? code(me.storeCode) : filter.value;
       users = state.employees.filter(u => store === 'ALL' || code(u.storeCode) === store);
     }
+    users = users.filter(u => !window.hlSkip?.has(u.id));
+    window.hlPool = seesAll() || isManager() ? state.employees.filter(u => { const st = isManager() ? code(me.storeCode) : filter.value; return (seesAll() || filter.value !== 'ME' || u.id === me.id) && (st === 'ALL' || st === 'TEAM' || st === 'ME' ? (!isManager() || code(u.storeCode) === code(me.storeCode)) : code(u.storeCode) === st); }) : [me];
     const approvals = read(OT_KEY), rows = [];
     const total = { present: 0, absent: 0, wo: 0, leave: 0, ot: 0 };
     users.forEach(u => {
@@ -1418,7 +1403,7 @@
       });
     });
     rows.sort((a, b) => b.date.localeCompare(a.date));
-    return { month, rows, total };
+    return { month, rows, total, users };
   }
   const canApprove = u => u.id !== state.currentUser.id &&
     (isAdminUser() || (isManager() && code(u.storeCode) === code(state.currentUser.storeCode)));
@@ -1499,8 +1484,8 @@
       <select id="hlStatus" class="${field} col-span-2"><option>Present</option><option>Absent</option><option>Leave</option><option>Week Off</option></select>
       <button class="${btn} col-span-2">Save Attendance</button></form>`) +
     box('All Employee Attendance Logs', '<div id="hlLogs" class="overflow-auto max-h-80"></div>') +
-    box('Password Reset', `<form id="hlReset" class="space-y-2"><select id="hlResetEmp" class="${field}" required></select>
-      <input id="hlPin" type="text" minlength="4" required placeholder="New password (min 4)" class="${field}"><button class="${btn}">Reset Password</button></form>`);
+    box('Password Reset', `<form id="hlReset" class="space-y-2"><input id="hlResetEmp" class="${field}" required placeholder="Type employee ID">
+      <button class="${btn}">Reset password to 1234</button></form>`);
   $('tab1View').append(panel);
 
   const applyManual = () => Object.values(read(KEY)).forEach(m => {
@@ -1533,11 +1518,11 @@
     applyManual();
     const logs = [...state.attendanceLogs].sort((a, b) => b.date.localeCompare(a.date));
     $('hlLive').innerHTML = table(logs.filter(r => r.date === today()));
-    $('hlLogs').innerHTML = table(logs);
+    $('hlLogs').innerHTML = table(logs.filter(r => r.checkInTime && r.checkOutTime));
   }
   function fillLists() {
     const staff = state.employees.filter(e => normalizeId(e.id) !== 'sam-admin');
-    ['hlEmp', 'hlResetEmp'].forEach(id => {
+    ['hlEmp'].forEach(id => {
       const chosen = $(id).value;
       $(id).replaceChildren(new Option('Select employee', ''), ...staff.map(e => new Option(`${e.name} (${e.id})`, e.id)));
       $(id).value = chosen;
@@ -1550,7 +1535,6 @@
     if (isAdminUser()) { fillLists(); $('hlDate').value = today(); renderPanel(); }
   };
   $('hlEmp').addEventListener('focus', fillLists);
-  $('hlResetEmp').addEventListener('focus', fillLists);
   setInterval(() => { if (state.currentUser) renderPanel(); }, 30000);
 
   $('hlRefresh').addEventListener('click', async () => {
@@ -1585,18 +1569,76 @@
   $('hlReset').addEventListener('submit', async e => {
     e.preventDefault();
     if (!isAdminUser()) return;
-    const u = state.employees.find(x => x.id === $('hlResetEmp').value);
-    const pin = $('hlPin').value.trim();
-    if (!u || pin.length < 4) return alert('Select an employee and enter at least 4 characters.');
+    const u = state.employees.find(x => normalizeId(x.id) === normalizeId($('hlResetEmp').value));
+    if (!u || normalizeId(u.id) === 'sam-admin') return alert('Employee ID not found.');
+    const pin = '1234';
     u.pin = await hashPinSha256(pin, u.id);
     u._pinUpdatedAt = Date.now();
     saveEmployeesCache(state.employees);
     e.target.reset();
     logAudit('INFO', `Password reset: ${u.id}`);
-    alert(`Password reset for ${u.name}.`);
+    alert(`${u.name}: password is now 1234. A new PIN must be set at next login.`);
     await SheetsSync.send({ action: 'upsertEmployee', employee: u, actorId: state.currentUser.id });
   });
 })();
 </script>
-</body>
-</html>
+<script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/dist/face-api.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const role = () => String(state.currentUser?.role || '').trim().toLowerCase();
+  const boss = () => !!state.currentUser && (isAdminUser() || role() === 'ceo');
+  const day = () => new Date().toISOString().slice(0, 10);
+  const month = () => $('ledgerMonthInput').value || day().slice(0, 7);
+  const approvals = () => { try { return JSON.parse(localStorage.getItem('hl_ot_approvals_v1')) || {}; } catch { return {}; } };
+  const card = 'bg-white border border-gray-200 rounded-2xl p-4 shadow-sm space-y-3';
+  const tiles = list => '<div class="grid grid-cols-3 gap-2">' + list.map(([l, v]) => `<div class="bg-gray-50 rounded-xl p-3"><p class="text-[10px] text-gray-500">${l}</p><p class="text-lg font-bold">${v}</p></div>`).join('') + '</div>';
+  const table = (head, rows) => '<div class="overflow-auto max-h-96"><table class="w-full text-xs text-left whitespace-nowrap"><tr class="font-bold">' + head.map(h => `<th class="p-2">${h}</th>`).join('') + '</tr>' +
+    rows.map(r => '<tr class="border-t">' + r.map(c => `<td class="p-2">${escapeHtml(c)}</td>`).join('') + '</tr>').join('') + '</table></div>';
+  const stats = u => {
+    const d = getUserMonthRows(u, month()), ok = approvals();
+    const ot = d.rows.reduce((t, r) => t + (ok[`${u.id}|${r.date}`]?.seconds || 0), 0);
+    return { ...d.counts, ot, today: getUserMonthRows(u, day().slice(0, 7)).rows.find(r => r.date === day())?.status };
+  };
+
+  /* Admin / CEO home */
+  const over = document.createElement('div');
+  over.className = 'space-y-5';
+  $('tab1View').firstElementChild.after(over);
+  function renderHome() {
+    [...$('tab1View').children].forEach(el => { if (el !== over && !el.querySelector('#hlLogs') && !el.querySelector('#welcomeHeading')) el.classList.toggle('hidden', boss()); });
+    over.classList.toggle('hidden', !boss());
+    if (!boss()) return;
+    const all = state.employees.filter(u => !['ceo', 'admin / ops lead'].includes(String(u.role).trim().toLowerCase())).map(u => ({ u, s: stats(u) }));
+    const count = (list, st) => list.filter(x => x.s.today === st).length;
+    const line = list => [list.length, count(list, 'Present'), count(list, 'Absent'), count(list, 'Leave'), count(list, 'Week Off')];
+    const labels = ['Employees', 'Present', 'Absent', 'Leave', 'Week off'];
+    const stores = [...new Set(all.map(x => x.u.storeCode))].sort();
+    over.innerHTML = `<div class="${card}"><h3 class="text-sm font-bold">Summary for today</h3>${tiles(line(all).map((v, i) => [labels[i], v]))}</div>
+      <div class="${card}"><h3 class="text-sm font-bold">Store-wise, today</h3>${table(['Store', ...labels], stores.map(c => [c, ...line(all.filter(x => x.u.storeCode === c))]))}</div>
+      <div class="${card}"><h3 class="text-sm font-bold">Employee-wise, ${month()}</h3>${table(['Employee', 'Store', 'Present', 'Absent', 'Leave', 'Week off', 'OT'], all.map(({ u, s }) => [u.name, u.storeCode, s.present, s.absent, s.leave, s.wo, formatDurationHms(s.ot)]))}</div>`;
+  }
+
+  /* Ledger: management and employee views */
+  window.hlSkip = new Set();
+  let view = 'mgmt', find = '';
+  const dayTable = $('ledgerTableBody').closest('table').parentElement;
+  const tabs = document.createElement('div'), mgmt = document.createElement('div');
+  tabs.className = 'grid grid-cols-2 gap-2';
+  tabs.innerHTML = '<button type="button" data-v="mgmt">Management view</button><button type="button" data-v="emp">Employee view</button>';
+  mgmt.className = 'space-y-3';
+  mgmt.innerHTML = '<details class="bg-gray-50 rounded-xl p-3 text-xs"><summary class="font-bold">Filter employees</summary><input id="hlFind" placeholder="Search name or ID" class="w-full border rounded-lg px-2 py-1 my-2"><button type="button" data-all="1" class="underline mr-3">Check all</button><button type="button" data-all="0" class="underline">Uncheck all</button><div id="hlChecks" class="max-h-48 overflow-auto mt-2 space-y-1"></div></details><div id="hlTotals" class="space-y-3"></div>';
+  const cards = $('ledgerPresentCount').closest('.grid');
+  cards.before(tabs, mgmt);
+  function renderMgmt() {
+    const me = state.currentUser, many = boss() || role() === 'store manager', pool = (window.hlPool || []).filter(u => !['ceo', 'admin / ops lead'].includes(String(u.role).trim().toLowerCase()));
+    tabs.classList.toggle('hidden', !many);
+    const on = many && view === 'mgmt';
+    mgmt.classList.toggle('hidden', !on);
+    dayTable.classList.toggle('hidden', on);
+    cards.classList.toggle('hidden', many);
+    [...tabs.children].forEach(b => b.className = 'py-2 rounded-xl text-xs font-bold ' + (b.dataset.v === view ? 'bg-orange-600 text-white' : 'bg-gray-100 text-gray-600'));
+    $('hlChecks').innerHTML = pool.filter(u => `${u.name} ${u.id}`.toLowerCase().includes(find)).map(u => `<label class="flex gap-2"><input type="checkbox" value="${escapeHtml(u.id)}" ${window.hlSkip.has(u.id) ? '' : 'checked'}>${escapeHtml(u.name)} (${escapeHtml(u.id)})</label>`).join('');
+    const list = pool.filter(u => !window.hlSkip.has(u.id)).map(u => ({ u, s: stats(u) }));
+    const sum = k => list.reduce((t, x) => t + x.s[k], 0);
+    $('hlTotals').innerHTML = tiles([['Total employees', l
