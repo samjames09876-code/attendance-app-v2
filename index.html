@@ -41,6 +41,7 @@
       .attendance-actions { border: 2px solid #374151; }
     }
   </style>
+<style>#ledgerTableBody td[data-label$="Photo"], table:has(#ledgerTableBody) th:nth-child(6), table:has(#ledgerTableBody) th:nth-child(7){display:none!important}</style>
 </head>
 <body class="min-h-screen pb-28">
   <div id="appNotice" class="hidden rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm font-semibold text-gray-900 shadow-lg" role="status" aria-live="polite" aria-atomic="true"></div>
@@ -417,6 +418,22 @@
 
   <script>
     let noticeTimeout;
+    const hlMem = {};
+    const HL_SKIP = ['hl_employees_cache_v1','hl_sheets_queue_v1','hl_audit_v1','hl_manual_v1','attendance_snapshot'];
+    const hlMap = s => { const v = JSON.parse(s || 'null'); return v && typeof v === 'object' && !Array.isArray(v) ? v : { _: v }; };
+    const hlStore = {
+      getItem: k => hlMem[k] ?? null,
+      setItem(k, v) {
+        const a = hlMap(hlMem[k]), b = hlMap(v); hlMem[k] = v;
+        if (HL_SKIP.includes(k)) return;
+        new Set([...Object.keys(a), ...Object.keys(b)]).forEach(f => {
+          if (f === '_' && b[f] === undefined) return;
+          if (JSON.stringify(a[f]) !== JSON.stringify(b[f])) SheetsSync.send({ action: 'kv', key: k, field: f, value: b[f] === undefined ? '' : JSON.stringify(b[f]) });
+        });
+      },
+      removeItem(k) { delete hlMem[k]; }
+    };
+    function hlDate(d) { const [y, m, n] = String(d).slice(0, 10).split('-'); return n ? `${n}-${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m - 1]}-${y}` : ''; }
     function hlDay() { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
     function showNotice(message) {
       const notice = document.getElementById('appNotice');
@@ -549,7 +566,7 @@
     function cloneRbac() { return JSON.parse(JSON.stringify(DEFAULT_RBAC)); }
     function loadRbac() {
       try {
-        const raw = JSON.parse(localStorage.getItem(RBAC_KEY) || 'null');
+        const raw = JSON.parse(hlStore.getItem(RBAC_KEY) || 'null');
         const base = cloneRbac();
         if (!raw || typeof raw !== 'object') return base;
         ROLES.forEach(role => {
@@ -566,7 +583,7 @@
     }
     function saveRbac(rbac) {
       rbac['Admin / Ops Lead'] = Object.assign({}, DEFAULT_RBAC['Admin / Ops Lead']);
-      localStorage.setItem(RBAC_KEY, JSON.stringify(rbac));
+      hlStore.setItem(RBAC_KEY, JSON.stringify(rbac));
     }
     function isAdminUser(user = state.currentUser) {
       if (!user) return false;
@@ -581,8 +598,8 @@
       const rolePerms = matchedKey ? state.rbac[matchedKey] : DEFAULT_RBAC['Employee'];
       return Boolean(rolePerms[permissionKey]);
     }
-    function saveEmployeesCache(employees) { try { localStorage.setItem(EMP_CACHE_KEY, JSON.stringify(employees)); } catch {} }
-    function loadEmployeesCache() { try { const parsed = JSON.parse(localStorage.getItem(EMP_CACHE_KEY) || 'null'); return Array.isArray(parsed) ? parsed : null; } catch { return null; } }
+    function saveEmployeesCache(employees) { try { hlStore.setItem(EMP_CACHE_KEY, JSON.stringify(employees)); } catch {} }
+    function loadEmployeesCache() { try { const parsed = JSON.parse(hlStore.getItem(EMP_CACHE_KEY) || 'null'); return Array.isArray(parsed) ? parsed : null; } catch { return null; } }
     function updateSyncBadge(text, tone = 'neutral') {
       const el = document.getElementById('syncStatusBadge');
       if (!el) return;
@@ -591,49 +608,50 @@
     }
 
     const SheetsSync = {
-      getQueue() { try { return JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]'); } catch { return []; } },
-      saveQueue(q) { localStorage.setItem(QUEUE_KEY, JSON.stringify(q)); },
+      getQueue() { try { return JSON.parse(hlStore.getItem(QUEUE_KEY) || '[]'); } catch { return []; } },
+      saveQueue(q) { hlStore.setItem(QUEUE_KEY, JSON.stringify(q)); },
+      failed: [], pending: 0, seq: 0,
       async send(payload) {
-        const body = JSON.stringify(Object.assign({ extraSchema: EXTRA_SCHEMA }, payload));
+        this.pending++; this.seq++;
         try {
-          await fetch(SHEETS_API_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body });
-          updateSyncBadge('Sheets: Synced', 'ok');
+          const res = await fetch(SHEETS_API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ extraSchema: EXTRA_SCHEMA }, payload)) });
+          if (!(await res.json()).ok) throw 0;
           return true;
-        } catch {
-          const q = this.getQueue();
-          q.push(payload);
-          this.saveQueue(q);
-          updateSyncBadge(`Sheets: Queued (${q.length})`, 'warn');
-          return false;
-        }
-      },
-      async flushQueue() {
-        const q = this.getQueue();
-        if (!q.length) return;
-        const remaining = [];
-        for (const item of q) {
-          try {
-            await fetch(SHEETS_API_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ extraSchema: EXTRA_SCHEMA }, item)) });
-          } catch { remaining.push(item); }
-        }
-        this.saveQueue(remaining);
-        updateSyncBadge(remaining.length ? `Sheets: Queued (${remaining.length})` : 'Sheets: Synced', remaining.length ? 'warn' : 'ok');
+        } catch { this.failed.push(payload); hlLock('Could not save to Google Sheets. Check the internet, then tap Retry.'); return false; }
+        finally { this.pending--; }
       },
       async bootstrap() {
-        await this.flushQueue();
         try {
-          const res = await fetch(`${SHEETS_API_URL}?action=bootstrap`);
-          const data = await res.json();
-          if (!data || !data.ok) return null;
-          updateSyncBadge('Sheets: Live', 'ok');
+          const data = await (await fetch(`${SHEETS_API_URL}?action=bootstrap`)).json();
+          if (!data.ok || data.v !== 2) throw 0;
+          const kv = {};
+          data.kv.forEach(r => { if (r.value !== '') (kv[r.key] ||= {})[r.field] = JSON.parse(r.value); });
+          Object.entries(kv).forEach(([k, v]) => hlMem[k] = JSON.stringify('_' in v ? v._ : v));
+          state.rbac = loadRbac();
+          if (typeof PERMISSION_DEFS !== 'undefined') Object.keys(state.rbac).forEach(r => ['approveOT', 'manageLeave'].forEach(k => state.rbac[r][k] ??= r === 'Store manager'));
+          data.audit.forEach(a => logLine(a));
+          updateSyncBadge('Sheets: Live', 'ok'); hlUnlock();
+          window.hlData = data;
+          setTimeout(hlResume);
           return data;
-        } catch {
-          const pending = this.getQueue().length;
-          updateSyncBadge(pending ? `Sheets: Queued (${pending})` : 'Sheets: Offline', 'warn');
-          return null;
-        }
+        } catch { hlLock('Google Sheets is not connected. The app stays locked until it syncs.'); return null; }
       }
     };
+    function logLine(a) { const d = document.createElement('div'); d.textContent = `${a.timestamp} ${a.actorId} ${a.type} ${a.message}`; document.getElementById('auditLogBox').append(d); }
+    const hlGate0 = document.createElement('div');
+    hlGate0.style.cssText = 'position:fixed;inset:0;z-index:99;background:#111827;color:#fff;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;padding:24px;text-align:center';
+    hlGate0.innerHTML = '<p>Connecting to Google Sheets…</p><button type="button" style="background:#ea580c;padding:10px 24px;border-radius:12px">Retry</button>';
+    document.body.append(hlGate0);
+    function hlLock(m) { hlGate0.firstChild.textContent = m; hlGate0.style.display = 'flex'; updateSyncBadge('Sheets: Offline', 'warn'); }
+    function hlUnlock() { hlGate0.style.display = 'none'; }
+    hlGate0.lastChild.onclick = async () => {
+      const q = SheetsSync.failed.splice(0);
+      if (!q.length) return location.reload();
+      for (const p of q) await SheetsSync.send(p);
+      if (!SheetsSync.failed.length) hlUnlock();
+    };
+    addEventListener('offline', () => hlLock('No internet. The app is locked until it reconnects.'));
+    addEventListener('online', () => hlGate0.lastChild.click());
 
     let state = {
       currentUser: null,
@@ -672,11 +690,11 @@
       let deleted = [];
       let overrides = {};
       try {
-        const rawDeleted = JSON.parse(localStorage.getItem('hl_deleted_stores_v1') || '[]');
+        const rawDeleted = JSON.parse(hlStore.getItem('hl_deleted_stores_v1') || '[]');
         if (Array.isArray(rawDeleted)) deleted = rawDeleted.map(normalizeStoreCode).filter(Boolean);
       } catch {}
       try {
-        const rawOverrides = JSON.parse(localStorage.getItem('hl_stores_v1') || '{}');
+        const rawOverrides = JSON.parse(hlStore.getItem('hl_stores_v1') || '{}');
         if (rawOverrides && typeof rawOverrides === 'object') overrides = rawOverrides;
       } catch {}
 
@@ -885,9 +903,9 @@
 
     document.getElementById('clearCacheBtn').addEventListener('click', () => {
       if (!confirm('Clear saved employee data, permissions, and pending sync items from this device?')) return;
-      localStorage.removeItem(EMP_CACHE_KEY);
-      localStorage.removeItem(QUEUE_KEY);
-      localStorage.removeItem(RBAC_KEY);
+      hlStore.removeItem(EMP_CACHE_KEY);
+      hlStore.removeItem(QUEUE_KEY);
+      hlStore.removeItem(RBAC_KEY);
       alert('Local cache cleared. Reloading...');
       location.reload();
     });
@@ -910,6 +928,25 @@
       });
     });
 
+    function hlEnter(user) {
+      state.currentUser = user;
+      applyLocalStoreOverrides();
+      syncUserStoreCoords(user);
+      document.getElementById('checkInBtn').disabled = false;
+      document.getElementById('loginView').classList.add('hidden');
+      document.getElementById('navBar').classList.remove('hidden');
+      document.getElementById('dashboardView').classList.remove('hidden');
+      document.getElementById('logoutBtn').classList.remove('hidden');
+      document.getElementById('welcomeHeading').textContent = `Hi, ${user.name} 👋`;
+      initRbacUI();
+      applyRoleAccessUI();
+      generateCaptcha();
+      updateRefPhotoUI();
+      renderRoster();
+      renderStores();
+      renderLedger();
+    }
+
     document.getElementById('loginForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const id = document.getElementById('loginIdInput').value.trim();
@@ -930,22 +967,7 @@
         }
       }
       if (!matched) return alert('Invalid ID or Password.');
-      state.currentUser = user;
-      applyLocalStoreOverrides();
-      syncUserStoreCoords(user);
-      document.getElementById('checkInBtn').disabled = false;
-      document.getElementById('loginView').classList.add('hidden');
-      document.getElementById('navBar').classList.remove('hidden');
-      document.getElementById('dashboardView').classList.remove('hidden');
-      document.getElementById('logoutBtn').classList.remove('hidden');
-      document.getElementById('welcomeHeading').textContent = `Hi, ${user.name} 👋`;
-      initRbacUI();
-      applyRoleAccessUI();
-      generateCaptcha();
-      updateRefPhotoUI();
-      renderRoster();
-      renderStores();
-      renderLedger();
+      hlEnter(user);
       await SheetsSync.send({ action: 'auditLog', type: 'INFO', message: `User logged in: ${user.name} (${user.id})`, actorId: user.id });
     });
 
@@ -1317,7 +1339,7 @@
       };
       tbody.innerHTML = rows.map(r => `
         <tr>
-          <td data-label="Date" class="py-2.5 px-3 font-semibold">${escapeHtml(r.date)}</td>
+          <td data-label="Date" class="py-2.5 px-3 font-semibold">${hlDate(r.date)}</td>
           <td data-label="Day" class="py-2.5 px-3">${escapeHtml(r.day)}</td>
           <td data-label="Status" class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeMap[r.status] || 'bg-gray-100 text-gray-600'}">${escapeHtml(r.status)}</span></td>
           <td data-label="Login time" class="py-2.5 px-3 font-mono">${escapeHtml(r.loginTime)}</td>
@@ -1355,13 +1377,13 @@
 
     document.getElementById('saveSnapshotBtn').addEventListener('click', () => {
       if (!can('rollback')) return alert('Access denied.');
-      localStorage.setItem('attendance_snapshot', JSON.stringify(state));
+      hlStore.setItem('attendance_snapshot', JSON.stringify(state));
       alert('System snapshot saved');
     });
 
     document.getElementById('rollbackBtn').addEventListener('click', () => {
       if (!can('rollback')) return alert('Access denied.');
-      const snap = localStorage.getItem('attendance_snapshot');
+      const snap = hlStore.getItem('attendance_snapshot');
       if (!snap) return alert('No snapshot found');
       if (!confirm('Restore the saved snapshot? Current employee, store, and attendance changes will be replaced.')) return;
       const parsed = JSON.parse(snap);
@@ -1390,8 +1412,8 @@
   const OT_LIMIT = 9 * 3600;
   const OT_KEY = 'hl_ot_approvals_v1', STORE_KEY = 'hl_stores_v1', SHIFT_KEY = 'hl_open_shifts_v1';
   const $ = id => document.getElementById(id);
-  const read = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
-  const write = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+  const read = k => { try { return JSON.parse(hlStore.getItem(k)) || {}; } catch { return {}; } };
+  const write = (k, v) => hlStore.setItem(k, JSON.stringify(v));
   const code = v => String(v || '').trim().toUpperCase();
   const roleOf = u => String(u?.role || '').trim().toLowerCase();
   const isCeo = (u = state.currentUser) => roleOf(u) === 'ceo';
@@ -1542,7 +1564,7 @@
       const inThumb = renderPhotoThumb(r.checkInPhoto, `${r.user.name} — Check-In (${r.date})`);
       const outThumb = renderPhotoThumb(r.checkOutPhoto, `${r.user.name} — Check-Out (${r.date})`);
       return '<tr>' + ['Employee', 'Date', 'Status', 'Login', 'Logout', 'In Photo', 'Out Photo', 'Hours', 'Overtime']
-        .map((label, i) => `<td data-label="${label}" class="py-2.5 px-3 whitespace-nowrap">${[escapeHtml(r.user.name), r.date, escapeHtml(r.status), escapeHtml(r.loginTime), escapeHtml(r.logoutTime), inThumb, outThumb, formatDurationHms(r.workingSeconds), ot][i]}</td>`).join('') + '</tr>';
+        .map((label, i) => `<td data-label="${label}" class="py-2.5 px-3 whitespace-nowrap">${[escapeHtml(r.user.name), hlDate(r.date), escapeHtml(r.status), escapeHtml(r.loginTime), escapeHtml(r.logoutTime), inThumb, outThumb, formatDurationHms(r.workingSeconds), ot][i]}</td>`).join('') + '</tr>';
     }).join('');
   };
   $('ledgerTableBody').closest('table').classList.add('responsive-table');
@@ -1579,7 +1601,7 @@
 (() => {
   const KEY = 'hl_manual_v1';
   const $ = id => document.getElementById(id);
-  const read = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
+  const read = k => { try { return JSON.parse(hlStore.getItem(k)) || {}; } catch { return {}; } };
   const today = () => hlDay().slice(0, 10);
   const box = (title, body) => `<div class="bg-white border border-gray-200 rounded-2xl p-4 shadow-sm space-y-3"><h3 class="text-sm font-bold text-gray-900">${title}</h3>${body}</div>`;
   const field = 'bg-gray-50 border border-gray-300 rounded-xl px-3 py-2 text-xs w-full';
@@ -1645,8 +1667,8 @@
         const inP = renderPhotoThumb(r.checkInPhoto || r.photoUrl, `${r.empName} — Check-In (${r.date})`);
         const outP = renderPhotoThumb(r.checkOutPhoto, `${r.empName} — Check-Out (${r.date})`);
         const cells = withPhotos
-          ? [escapeHtml(r.empName), escapeHtml(r.storeCode), escapeHtml(r.date), escapeHtml(r.status), escapeHtml(inT), escapeHtml(outT), inP, outP, formatDurationHms(worked(r))]
-          : [escapeHtml(r.empName), escapeHtml(r.storeCode), escapeHtml(r.date), escapeHtml(r.status), escapeHtml(inT), escapeHtml(outT), formatDurationHms(worked(r))];
+          ? [escapeHtml(r.empName), escapeHtml(r.storeCode), hlDate(r.date), escapeHtml(r.status), escapeHtml(inT), escapeHtml(outT), inP, outP, formatDurationHms(worked(r))]
+          : [escapeHtml(r.empName), escapeHtml(r.storeCode), hlDate(r.date), escapeHtml(r.status), escapeHtml(inT), escapeHtml(outT), formatDurationHms(worked(r))];
         return '<tr class="border-t">' + headers.map((label, i) =>
           `<td data-label="${label}" class="p-2 whitespace-nowrap">${cells[i]}</td>`).join('') + '</tr>';
       }).join('') + '</tbody></table>';
@@ -1744,9 +1766,9 @@
       _updatedAt: Date.now()
     };
     const key = `${u.id}|${record.date}`;
-    localStorage.setItem(KEY, JSON.stringify({ ...read(KEY), [key]: record }));
+    hlStore.setItem(KEY, JSON.stringify({ ...read(KEY), [key]: record }));
     const ot = read('hl_ot_approvals_v1'); delete ot[key];
-    localStorage.setItem('hl_ot_approvals_v1', JSON.stringify(ot));
+    hlStore.setItem('hl_ot_approvals_v1', JSON.stringify(ot));
     renderPanel(); renderLedger();
     logAudit('INFO', `Manual override: ${key}`);
     alert('Attendance saved.');
@@ -1778,7 +1800,7 @@
   const boss = () => !!state.currentUser && (isAdminUser() || role() === 'ceo');
   const day = () => hlDay().slice(0, 10);
   const month = () => $('ledgerMonthInput').value || day().slice(0, 7);
-  const approvals = () => { try { return JSON.parse(localStorage.getItem('hl_ot_approvals_v1')) || {}; } catch { return {}; } };
+  const approvals = () => { try { return JSON.parse(hlStore.getItem('hl_ot_approvals_v1')) || {}; } catch { return {}; } };
   const card = 'bg-white border border-gray-200 rounded-2xl p-4 shadow-sm space-y-3';
   const tiles = list => '<div class="grid grid-cols-3 gap-2">' + list.map(([l, v]) => `<div class="bg-gray-50 rounded-xl p-3"><p class="text-[10px] text-gray-500">${l}</p><p class="text-lg font-bold">${v}</p></div>`).join('') + '</div>';
   const table = (head, rows) => '<div class="overflow-auto max-h-96"><table class="w-full text-xs text-left whitespace-nowrap"><tr class="font-bold">' + head.map(h => `<th class="p-2">${h}</th>`).join('') + '</tr>' +
@@ -1918,8 +1940,8 @@
 <script>
 (() => {
   const $ = id => document.getElementById(id);
-  const get = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } };
-  const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+  const get = (k, d) => { try { return JSON.parse(hlStore.getItem(k)) || d; } catch { return d; } };
+  const put = (k, v) => { try { hlStore.setItem(k, JSON.stringify(v)); } catch {} };
   const code = v => String(v || '').trim().toUpperCase();
   const me = () => state.currentUser;
   const global = () => isAdminUser() || String(me()?.role).toLowerCase() === 'ceo';
@@ -2053,7 +2075,7 @@
   const $ = id => document.getElementById(id);
   /* Lock login for 5 minutes after 5 wrong tries */
   const KEY = 'hl_lock_v1';
-  const get = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
+  const get = () => { try { return JSON.parse(hlStore.getItem(KEY)) || {}; } catch { return {}; } };
   const id = () => normalizeId($('loginIdInput').value);
   addEventListener('submit', e => {
     if (e.target.id !== 'loginForm') return;
@@ -2064,20 +2086,20 @@
     if (m === 'Invalid ID or Password.') {
       const all = get(), n = (all[id()]?.n || 0) + 1;
       all[id()] = n >= 5 ? { n: 0, until: Date.now() + 300000 } : { n };
-      localStorage.setItem(KEY, JSON.stringify(all));
+      hlStore.setItem(KEY, JSON.stringify(all));
       logAudit('WARN', `Failed login: ${id()}`);
     }
     show(m);
   };
   $('loginForm').addEventListener('submit', () => setTimeout(() => {
     if (!state.currentUser) return;
-    const all = get(); delete all[id()]; localStorage.setItem(KEY, JSON.stringify(all));
+    const all = get(); delete all[id()]; hlStore.setItem(KEY, JSON.stringify(all));
     $('loginPassInput').value = '';
   }, 1000));
   /* Log out after 10 idle minutes (shared phones) */
   let last = Date.now();
   ['pointerdown', 'keydown', 'scroll'].forEach(t => addEventListener(t, () => last = Date.now(), true));
-  setInterval(() => { if (state.currentUser && Date.now() - last > 600000) $('logoutBtn').click(); }, 15000);
+  setInterval(() => { if (state.currentUser && Date.now() - last > 300000) $('logoutBtn').click(); }, 15000);
   addEventListener('click', () => { if (!state.currentUser) last = Date.now(); }, true);
   /* Self-test that really tests */
   addEventListener('click', async e => {
@@ -2093,6 +2115,106 @@
     $('testResults').classList.remove('hidden');
     $('testResults').textContent = Object.entries(tests).map(([n, ok]) => `${n}: ${ok ? 'passed' : 'FAILED'}`).join(', ');
   }, true);
+})();
+</script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id), KEY = 'hl_session';
+  const me = () => state.currentUser, approver = () => !!me() && (isAdminUser() || can('manageLeave'));
+  let last = Date.now(), since = '', leaves = [], sessions = [], resumed = false;
+  /* Refresh keeps you logged in (only ID and last activity stay in this tab) */
+  const save = () => me() && sessionStorage.setItem(KEY, JSON.stringify({ id: me().id, last, since }));
+  ['pointerdown', 'keydown', 'scroll'].forEach(t => addEventListener(t, () => { last = Date.now(); save(); }, true));
+  window.hlResume = () => {
+    leaves = window.hlData.leaves; sessions = window.hlData.sessions;
+    if (resumed) return; resumed = true;
+    const s = JSON.parse(sessionStorage.getItem(KEY) || 'null');
+    const u = s && Date.now() - s.last < 300000 && state.employees.find(e => e.id === s.id);
+    if (!u) return sessionStorage.removeItem(KEY);
+    since = s.since; hlEnter(u); setTimeout(started, 100);
+  };
+  function beat(active = true) {
+    if (me()) SheetsSync.send({ action: 'session', id: me().id, name: me().name, storeCode: me().storeCode, loginAt: since, lastSeen: Date.now(), active });
+  }
+  function started() {
+    since ||= new Date().toLocaleString('en-GB'); save(); beat();
+    const r = state.attendanceLogs.find(x => x.date === hlDay() && normalizeId(x.empId) === normalizeId(me().id));
+    if (r?.checkInTime) {
+      $('checkInBtn').disabled = true;
+      $('kpiStatus').textContent = r.checkOutTime ? 'Checked Out' : 'Present (Checked In)';
+      if (!r.checkOutTime) {
+        state.checkInDate = r.date; state.checkInTime = r.checkInTime;
+        clearInterval(state.timerInterval);
+        const d = new Date(), now = d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds();
+        state.workingSeconds = Math.max(0, now - parseTimeToSeconds(r.checkInTime));
+        state.timerInterval = setInterval(() => $('kpiTimer').textContent = formatDurationHms(++state.workingSeconds), 1000);
+      }
+    }
+    draw();
+  }
+  $('loginForm').addEventListener('submit', () => { since = ''; last = Date.now(); const t = setInterval(() => { if (me()) { clearInterval(t); started(); } }, 300); setTimeout(() => clearInterval(t), 8000); });
+  $('logoutBtn').addEventListener('click', () => { sessionStorage.removeItem(KEY); since = ''; }, true);
+  window.addEventListener('click', e => { if (e.target.closest('#logoutBtn')) beat(false); }, true);
+
+  /* Admin: who is logged in now */
+  const panel = $('hlLogs').parentElement.parentElement;
+  const live = document.createElement('div');
+  live.className = 'bg-white border rounded-2xl p-4 text-xs space-y-1';
+  panel.prepend(live);
+  const reqs = document.createElement('div');
+  reqs.className = 'bg-white border rounded-2xl p-4 text-xs space-y-2';
+  function draw() {
+    if (!me()) return;
+    const on = sessions.filter(s => String(s.active) === 'true' && Date.now() - Number(s.lastSeen) < 120000);
+    live.innerHTML = `<h3 class="font-bold text-sm">Logged in now (${on.length})</h3>` + on.map(s => `<p>${escapeHtml(s.name)} (${escapeHtml(s.id)}), ${escapeHtml(s.storeCode)}, since ${escapeHtml(s.loginAt)}</p>`).join('');
+    if (isAdminUser()) panel.prepend(reqs); else $('lvEmp').parentElement.append(reqs);
+    const list = leaves.filter(l => isAdminUser() || l.empId === me().id || (approver() && l.storeCode === me().storeCode)).reverse().slice(0, 30);
+    reqs.innerHTML = '<h3 class="font-bold text-sm">Leave and week off requests</h3>' + (list.map(l => `<div class="border-t pt-2">${escapeHtml(l.empName)}: ${escapeHtml(l.status)} on ${hlDate(l.date)}, <b>${escapeHtml(l.state)}</b>` +
+      (l.state === 'Pending' && approver() && l.empId !== me().id ? ` <button type="button" class="text-green-700 font-bold underline" data-req="${escapeHtml(l.id)}" data-ok="1">Approve</button> <button type="button" class="text-red-600 font-bold underline" data-req="${escapeHtml(l.id)}">Reject</button>` : '') + '</div>').join('') || '<p>No requests yet.</p>');
+  }
+  /* Employees (and managers, for themselves) send a request instead of marking directly */
+  window.addEventListener('click', e => {
+    const status = e.target.dataset?.s;
+    if (!status || !me()) return;
+    const u = state.employees.find(x => x.id === $('lvEmp').value), date = $('lvDate').value;
+    if (isAdminUser() || (approver() && u?.id !== me().id)) return;
+    e.stopImmediatePropagation();
+    if (!u || !date) return alert('Pick a date.');
+    const req = { id: `${u.id}|${date}`, empId: u.id, empName: u.name, storeCode: u.storeCode, date, status, state: 'Pending', by: '' };
+    leaves = [...leaves.filter(l => l.id !== req.id), req];
+    SheetsSync.send({ action: 'leave', record: req }); draw(); alert('Request sent for approval.');
+  }, true);
+  reqs.addEventListener('click', e => {
+    const l = leaves.find(x => x.id === e.target.dataset.req);
+    if (!l || !approver()) return;
+    l.state = e.target.dataset.ok ? 'Approved' : 'Rejected'; l.by = me().id;
+    SheetsSync.send({ action: 'leave', record: l });
+    if (l.state === 'Approved') {
+      const record = { date: l.date, empId: l.empId, empName: l.empName, storeCode: l.storeCode, status: l.status, checkInTime: '', checkOutTime: '', workingSeconds: 0 };
+      upsertAttendanceLog(record); SheetsSync.send({ action: 'checkIn', record }); renderLedger();
+    }
+    logAudit('INFO', `${l.state} ${l.status}: ${l.empId} ${l.date}`); draw();
+  });
+
+  /* Pull fresh data every 20 seconds */
+  let busy = false;
+  async function pull() {
+    if (!me() || busy || SheetsSync.pending || SheetsSync.failed.length) return;
+    busy = true; const seq = SheetsSync.seq;
+    try {
+      const d = await (await fetch(`${SHEETS_API_URL}?action=live`)).json();
+      if (d.ok && seq === SheetsSync.seq && me()) {
+        delete hlMem.hl_manual_v1;
+        const keys = new Set(d.attendance.map(r => r.date + normalizeId(r.empId)));
+        state.attendanceLogs = state.attendanceLogs.filter(r => !keys.has(r.date + normalizeId(r.empId)));
+        d.attendance.forEach(upsertAttendanceLog);
+        leaves = d.leaves; sessions = d.sessions;
+        $('hlLogsDateFilter').dispatchEvent(new Event('change')); renderLedger(); draw();
+      }
+    } catch { hlLock('Lost connection to Google Sheets. Tap Retry.'); }
+    busy = false;
+  }
+  setInterval(() => { beat(); pull(); }, 20000);
 })();
 </script>
 </body>
