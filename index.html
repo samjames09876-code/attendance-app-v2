@@ -16,6 +16,7 @@
     button:disabled { cursor: not-allowed; opacity: .6; }
     :focus-visible { outline: 3px solid #EA580C; outline-offset: 2px; }
     [class~="text-[10px]"], [class~="text-[11px]"] { font-size: .75rem !important; }
+    #cameraVideo, #photoCanvas { transform: scaleX(1); }
     #appNotice { position: fixed; inset: 1rem 1rem auto; z-index: 60; width: max-content; max-width: min(32rem, calc(100vw - 2rem)); margin-inline: auto; }
     .attendance-actions { position: sticky; bottom: .5rem; z-index: 20; padding: .75rem; border: 1px solid rgb(203 213 225 / .8); border-radius: 1.25rem; background: rgb(255 255 255 / .9); backdrop-filter: blur(20px) saturate(180%); box-shadow: 0 8px 24px rgb(15 23 42 / .12); }
     @media (max-width: 640px) {
@@ -43,6 +44,17 @@
 </head>
 <body class="min-h-screen pb-28">
   <div id="appNotice" class="hidden rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm font-semibold text-gray-900 shadow-lg" role="status" aria-live="polite" aria-atomic="true"></div>
+  <div id="photoLightbox" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="photoLightboxTitle">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-4 space-y-3 shadow-xl">
+      <div class="flex items-center justify-between gap-2">
+        <h4 id="photoLightboxTitle" class="text-sm font-bold text-gray-900">Attendance Photo</h4>
+        <button id="photoLightboxClose" type="button" class="px-3 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-bold">Close</button>
+      </div>
+      <div class="bg-gray-950 rounded-xl overflow-hidden flex items-center justify-center max-h-[70vh]">
+        <img id="photoLightboxImg" src="" alt="Full-size attendance photo" class="max-h-[70vh] w-auto object-contain" />
+      </div>
+    </div>
+  </div>
   <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-gray-200 px-4 py-2.5">
     <div class="max-w-4xl mx-auto flex items-center justify-between gap-2">
       <div class="flex items-center min-w-0">
@@ -157,7 +169,7 @@
           <div class="flex justify-between items-start">
             <div>
               <h3 class="text-sm font-bold text-gray-900">Live Attendance Verification</h3>
-              <p class="text-xs text-gray-500">Must pass: Location Check • Anti-Bot Liveness • Face Recognition</p>
+              <p class="text-xs text-gray-500">Must pass: Location Check • Anti-Bot Check • Live Photo Capture</p>
             </div>
             <span id="refPhotoBadge" class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">Ref Photo: Missing</span>
           </div>
@@ -183,36 +195,21 @@
           </div>
           <div class="border-t border-gray-100 pt-3 space-y-2">
             <div class="flex items-center justify-between text-xs">
-              <span class="font-semibold text-gray-800">Step 3 — Camera Capture & Face Match</span>
+              <span class="font-semibold text-gray-800">Step 3 — Live Camera Capture</span>
               <span id="step3Badge" class="px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 text-[10px]">Waiting</span>
             </div>
             <button id="openCamBtn" type="button" class="w-full py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">Open Live Camera</button>
             <div class="hidden aspect-[4/3] w-full rounded-2xl overflow-hidden bg-black border border-gray-800 mt-2 relative" id="camContainer">
-              <video id="cameraVideo" autoplay playsinline muted class="w-full h-full object-cover"></video>
-              <canvas id="photoCanvas" class="hidden w-full h-full object-cover"></canvas>
+              <video id="cameraVideo" autoplay playsinline muted class="w-full h-full object-cover" style="transform: scaleX(1);"></video>
+              <canvas id="photoCanvas" class="hidden w-full h-full object-cover" style="transform: scaleX(1);"></canvas>
             </div>
-            <button id="captureFaceBtn" type="button" class="w-full py-2.5 px-3 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold transition mt-1">Verify face (look at camera and blink)</button>
+            <button id="captureFaceBtn" type="button" class="w-full py-2.5 px-3 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold transition mt-1">Capture Photo</button>
           </div>
         </div>
 
         <div class="attendance-actions grid grid-cols-2 gap-3">
           <button id="checkInBtn" type="button" class="py-3 px-4 rounded-2xl bg-green-600 hover:bg-green-500 text-white text-sm font-bold shadow-sm transition">Mark Present (Check-In)</button>
           <button id="checkOutBtn" type="button" class="py-3 px-4 rounded-2xl bg-red-600 hover:bg-red-500 text-white text-sm font-bold shadow-sm transition">Check-Out (End Shift)</button>
-        </div>
-
-        <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm space-y-3">
-          <h3 class="text-xs font-bold text-gray-500 uppercase tracking-wider">Biometric Preview Comparison</h3>
-          <div class="grid grid-cols-2 gap-3">
-            <div class="bg-gray-50 rounded-xl p-3 border border-gray-100 flex flex-col items-center justify-center min-h-[120px]">
-              <span class="text-[10px] font-bold text-gray-400 mb-1">ADMIN REFERENCE</span>
-              <img id="adminRefPreview" src="" alt="Admin Reference" class="hidden w-16 h-16 rounded-full object-cover border border-gray-300" />
-              <p id="adminRefText" class="text-center text-xs text-gray-500">No photo uploaded yet</p>
-            </div>
-            <div class="bg-slate-900 rounded-xl p-3 flex flex-col items-center justify-center min-h-[120px]">
-              <span class="text-[10px] font-bold text-gray-500 mb-1">LIVE CAPTURE</span>
-              <div id="liveCaptureHolder" class="text-center text-xs text-gray-400">Camera Standby</div>
-            </div>
-          </div>
         </div>
 
         <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm space-y-4">
@@ -368,6 +365,8 @@
                   <th class="py-2.5 px-3">STATUS</th>
                   <th class="py-2.5 px-3">LOGIN TIME</th>
                   <th class="py-2.5 px-3">LOGOUT TIME</th>
+                  <th class="py-2.5 px-3">IN PHOTO</th>
+                  <th class="py-2.5 px-3">OUT PHOTO</th>
                   <th class="py-2.5 px-3">WORKING HRS</th>
                 </tr>
               </thead>
@@ -427,6 +426,45 @@
       noticeTimeout = window.setTimeout(() => notice.classList.add('hidden'), 5000);
     }
     window.alert = showNotice;
+
+    // Shared full-size photo lightbox modal
+    window.openPhotoLightbox = function(src, title = 'Attendance Photo') {
+      if (!src) return;
+      const modal = document.getElementById('photoLightbox');
+      const img = document.getElementById('photoLightboxImg');
+      const heading = document.getElementById('photoLightboxTitle');
+      if (!modal || !img || !heading) return;
+      img.src = src;
+      heading.textContent = title;
+      modal.classList.remove('hidden');
+    };
+    function closePhotoLightbox() {
+      const modal = document.getElementById('photoLightbox');
+      const img = document.getElementById('photoLightboxImg');
+      if (modal) modal.classList.add('hidden');
+      if (img) img.src = '';
+    }
+    document.getElementById('photoLightboxClose')?.addEventListener('click', closePhotoLightbox);
+    document.getElementById('photoLightbox')?.addEventListener('click', (e) => {
+      if (e.target.id === 'photoLightbox') closePhotoLightbox();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closePhotoLightbox();
+    });
+    document.addEventListener('click', (e) => {
+      const trigger = e.target.closest('[data-photo-src]');
+      if (!trigger) return;
+      const src = trigger.getAttribute('data-photo-src');
+      const title = trigger.getAttribute('data-photo-title') || 'Attendance Photo';
+      if (src) window.openPhotoLightbox(src, title);
+    });
+
+    function renderPhotoThumb(src, label) {
+      if (!src) return '<span class="text-gray-400">-</span>';
+      const safeSrc = escapeHtml(src);
+      const safeLabel = escapeHtml(label || 'Attendance Photo');
+      return `<button type="button" data-photo-src="${safeSrc}" data-photo-title="${safeLabel}" aria-label="View ${safeLabel}" class="inline-flex items-center justify-center rounded-lg overflow-hidden border border-gray-200 hover:opacity-80 focus:outline-none p-0" style="min-height:auto;"><img src="${safeSrc}" alt="${safeLabel}" class="w-9 h-9 object-cover block" /></button>`;
+    }
 
     function parseTimeToSeconds(t) {
       if (!t) return null;
@@ -500,6 +538,7 @@
 
     function escapeHtml(str) { return String(str ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])); }
     function normalizeId(val) { return String(val ?? '').trim().toLowerCase(); }
+    function normalizeStoreCode(val) { return String(val ?? '').trim().toUpperCase(); }
     function isHexSha256(val) { return typeof val === 'string' && /^[a-f0-9]{64}$/i.test(val.trim()); }
     async function hashPinSha256(pin, employeeId = '') {
       const cleanPin = String(pin ?? '').trim();
@@ -628,6 +667,52 @@
     const cachedEmployees = loadEmployeesCache();
     if (cachedEmployees && cachedEmployees.length) state.employees = cachedEmployees;
 
+    // Re-apply local store overrides and remove deleted store codes
+    function applyLocalStoreOverrides() {
+      let deleted = [];
+      let overrides = {};
+      try {
+        const rawDeleted = JSON.parse(localStorage.getItem('hl_deleted_stores_v1') || '[]');
+        if (Array.isArray(rawDeleted)) deleted = rawDeleted.map(normalizeStoreCode).filter(Boolean);
+      } catch {}
+      try {
+        const rawOverrides = JSON.parse(localStorage.getItem('hl_stores_v1') || '{}');
+        if (rawOverrides && typeof rawOverrides === 'object') overrides = rawOverrides;
+      } catch {}
+
+      const deletedSet = new Set(deleted);
+      state.stores = state.stores.filter(s => !deletedSet.has(normalizeStoreCode(s.code)));
+
+      Object.values(overrides).forEach(ov => {
+        if (!ov || !ov.code) return;
+        const upper = normalizeStoreCode(ov.code);
+        if (deletedSet.has(upper)) return;
+        const normalized = {
+          id: String(ov.id || ('s_' + Date.now())),
+          code: upper,
+          coords: String(ov.coords || '12.971599, 77.594566'),
+          radius: Number(ov.radius || 200)
+        };
+        const idx = state.stores.findIndex(x => normalizeStoreCode(x.code) === upper);
+        if (idx >= 0) state.stores[idx] = normalized;
+        else state.stores.push(normalized);
+      });
+    }
+
+    // Keep state.storeCoords synchronized to the signed-in user's assigned storeCode
+    function syncUserStoreCoords(user = state.currentUser) {
+      if (!user) return;
+      const targetCode = normalizeStoreCode(user.storeCode);
+      if (!targetCode) return;
+      const store = state.stores.find(s => normalizeStoreCode(s.code) === targetCode);
+      if (!store) return;
+      const [lat, lng] = String(store.coords || '').split(',').map(Number);
+      const radius = Number(store.radius);
+      if (Number.isFinite(lat) && Number.isFinite(lng) && radius > 0) {
+        state.storeCoords = { lat, lng, radius };
+      }
+    }
+
     function upsertAttendanceLog(entry) {
       const date = String(entry.date || '').slice(0, 10);
       const clean = Object.assign({}, entry, {
@@ -656,7 +741,11 @@
 
     (async function hydrateFromSheets() {
       const data = await SheetsSync.bootstrap();
-      if (!data) return;
+      if (!data) {
+        applyLocalStoreOverrides();
+        syncUserStoreCoords();
+        return;
+      }
       if (Array.isArray(data.employees) && data.employees.length) {
         const localById = new Map(state.employees.map(e => [normalizeId(e.id), e]));
         state.employees = data.employees.map(e => {
@@ -683,25 +772,32 @@
       if (Array.isArray(data.stores) && data.stores.length) {
         state.stores = data.stores.map(s => ({
           id: String(s.id || ('s_' + Date.now())),
-          code: String(s.code || ''),
+          code: normalizeStoreCode(s.code || ''),
           coords: String(s.coords || (s.lat && s.lng ? `${s.lat}, ${s.lng}` : '12.971599, 77.594566')),
           radius: Number(s.radius || 200)
         })).filter(s => s.code);
       }
+      applyLocalStoreOverrides();
+      syncUserStoreCoords();
       const rawAttendance = Array.isArray(data.attendance) ? data.attendance : (Array.isArray(data.attendanceLogs) ? data.attendanceLogs : []);
       if (rawAttendance.length) {
-        state.attendanceLogs = rawAttendance.map(r => ({
-          date: String(r.date || '').slice(0, 10),
-          empId: String(r.empId || '').trim(),
-          empName: String(r.empName || '').trim(),
-          storeCode: String(r.storeCode || 'TBT5').trim(),
-          status: String(r.status || 'Present').trim(),
-          checkInTime: r.checkInTime ? normalizeTimeDisplay(r.checkInTime) : '',
-          checkOutTime: r.checkOutTime ? normalizeTimeDisplay(r.checkOutTime) : '',
-          checkInPhoto: String(r.checkInPhoto || r.photoUrl || ''),
-          checkOutPhoto: String(r.checkOutPhoto || ''),
-          workingSeconds: Number(r.workingSeconds || 0)
-        })).filter(r => r.date && r.empId);
+        rawAttendance.forEach(r => {
+          const date = String(r.date || '').slice(0, 10);
+          const empId = String(r.empId || '').trim();
+          if (!date || !empId) return;
+          upsertAttendanceLog({
+            date,
+            empId,
+            empName: String(r.empName || '').trim(),
+            storeCode: String(r.storeCode || 'TBT5').trim(),
+            status: String(r.status || 'Present').trim(),
+            checkInTime: r.checkInTime ? normalizeTimeDisplay(r.checkInTime) : '',
+            checkOutTime: r.checkOutTime ? normalizeTimeDisplay(r.checkOutTime) : '',
+            checkInPhoto: String(r.checkInPhoto || r.photoUrl || ''),
+            checkOutPhoto: String(r.checkOutPhoto || ''),
+            workingSeconds: Number(r.workingSeconds || 0)
+          });
+        });
       }
       if (Array.isArray(data.rolePermissions) && data.rolePermissions.length) {
         data.rolePermissions.forEach(item => {
@@ -719,8 +815,8 @@
           } catch {}
         });
         saveRbac(state.rbac);
-        if (state.currentUser) { initRbacUI(); applyRoleAccessUI(); renderRoster(); renderStores(); renderLedger(); }
       }
+      if (state.currentUser) { initRbacUI(); applyRoleAccessUI(); renderRoster(); renderStores(); renderLedger(); }
     })();
 
     function applyRoleAccessUI() {
@@ -852,6 +948,8 @@
       }
       if (!matched) return alert('Invalid ID or Password.');
       state.currentUser = user;
+      applyLocalStoreOverrides();
+      syncUserStoreCoords(user);
       document.getElementById('checkInBtn').disabled = false;
       document.getElementById('loginView').classList.add('hidden');
       document.getElementById('navBar').classList.remove('hidden');
@@ -886,11 +984,13 @@
       const txt = document.getElementById('adminRefText');
       const badge = document.getElementById('refPhotoBadge');
       if (user && user.photo) {
-        img.src = user.photo; img.classList.remove('hidden'); txt.classList.add('hidden');
-        badge.textContent = 'Ref Photo: Ready'; badge.className = 'px-2.5 py-1 rounded-full bg-green-100 text-green-800 text-[10px] font-bold';
+        if (img) { img.src = user.photo; img.classList.remove('hidden'); }
+        if (txt) txt.classList.add('hidden');
+        if (badge) { badge.textContent = 'Ref Photo: Ready'; badge.className = 'px-2.5 py-1 rounded-full bg-green-100 text-green-800 text-[10px] font-bold'; }
       } else {
-        img.classList.add('hidden'); txt.classList.remove('hidden');
-        badge.textContent = 'Ref Photo: Missing'; badge.className = 'px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold';
+        if (img) img.classList.add('hidden');
+        if (txt) txt.classList.remove('hidden');
+        if (badge) { badge.textContent = 'Ref Photo: Missing'; badge.className = 'px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold'; }
       }
     }
 
@@ -903,6 +1003,7 @@
 
     document.getElementById('verifyGpsBtn').addEventListener('click', () => {
       if (!navigator.geolocation) return alert('Geolocation not supported.');
+      syncUserStoreCoords();
       if (!Number.isFinite(state.storeCoords.lat) || !Number.isFinite(state.storeCoords.lng) || !(state.storeCoords.radius > 0)) {
         return alert('Invalid store coordinates configured. Ask Admin to update store location.');
       }
@@ -930,8 +1031,10 @@
     let mediaStream = null;
     document.getElementById('openCamBtn').addEventListener('click', async () => {
       try {
-        mediaStream = await navigator.mediaDevices.getUserMedia({ video: true });
-        document.getElementById('cameraVideo').srcObject = mediaStream;
+        mediaStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
+        const video = document.getElementById('cameraVideo');
+        video.srcObject = mediaStream;
+        video.style.transform = 'scaleX(1)';
         document.getElementById('camContainer').classList.remove('hidden');
         document.getElementById('step3Badge').textContent = 'Ready';
       } catch { alert('Camera access denied.'); }
@@ -1035,7 +1138,7 @@
       const emp = { id: canonicalId, name, mobile, role, storeCode, wo, pin: pinHash, photo: existing ? existing.photo : '', _pinUpdatedAt: pinChanged ? Date.now() : (existing?._pinUpdatedAt || 0) };
       if (existingIdx >= 0) state.employees[existingIdx] = emp; else state.employees.push(emp);
       saveEmployeesCache(state.employees);
-      if (state.currentUser && normalizeId(state.currentUser.id) === normalizeId(canonicalId)) { state.currentUser = emp; updateRefPhotoUI(); }
+      if (state.currentUser && normalizeId(state.currentUser.id) === normalizeId(canonicalId)) { state.currentUser = emp; syncUserStoreCoords(emp); updateRefPhotoUI(); }
       document.getElementById('editEmpId').value = '';
       document.getElementById('empPin').value = '1234';
       document.getElementById('empPin').placeholder = 'Leave blank to keep';
@@ -1092,11 +1195,12 @@
       if (!can('addStores')) return alert('Access denied.');
       const store = {
         id: 's_' + Date.now(),
-        code: document.getElementById('storeCodeInput').value.trim(),
+        code: normalizeStoreCode(document.getElementById('storeCodeInput').value),
         coords: document.getElementById('storeCoordsInput').value.trim(),
         radius: Number(document.getElementById('storeRadiusInput').value || 200)
       };
       state.stores.push(store);
+      syncUserStoreCoords();
       renderStores();
       e.target.reset();
       logAudit('INFO', `Store added: ${store.code}`);
@@ -1235,6 +1339,8 @@
           <td data-label="Status" class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeMap[r.status] || 'bg-gray-100 text-gray-600'}">${escapeHtml(r.status)}</span></td>
           <td data-label="Login time" class="py-2.5 px-3 font-mono">${escapeHtml(r.loginTime)}</td>
           <td data-label="Logout time" class="py-2.5 px-3 font-mono">${escapeHtml(r.logoutTime)}</td>
+          <td data-label="In Photo" class="py-2.5 px-3">${renderPhotoThumb(r.checkInPhoto, `${state.currentUser.name} — Check-In (${r.date})`)}</td>
+          <td data-label="Out Photo" class="py-2.5 px-3">${renderPhotoThumb(r.checkOutPhoto, `${state.currentUser.name} — Check-Out (${r.date})`)}</td>
           <td data-label="Working hours" class="py-2.5 px-3 font-mono text-orange-600">${formatDurationHms(r.workingSeconds)}</td>
         </tr>
       `).join('');
@@ -1280,6 +1386,7 @@
       state.stores = parsed.stores || state.stores;
       state.attendanceLogs = parsed.attendanceLogs || state.attendanceLogs;
       saveEmployeesCache(state.employees);
+      syncUserStoreCoords();
       renderRoster();
       renderStores();
       renderLedger();
@@ -1347,6 +1454,7 @@
     const store = { id: old?.id || 's_' + Date.now(), code: c, coords: `${lat}, ${lng}`, radius };
     write(STORE_KEY, { ...read(STORE_KEY), [c]: store });
     renderStores();
+    syncUserStoreCoords();
     e.target.reset();
     logAudit('INFO', `Store saved: ${c}`);
     SheetsSync.send({ action: 'upsertStore', store, actorId: state.currentUser.id });
@@ -1393,7 +1501,7 @@
   otLine.className = 'text-xs font-bold text-orange-700';
   $('ledgerTableBody').closest('div').before(otLine);
   $('ledgerTableBody').closest('table').querySelector('thead').innerHTML =
-    '<tr>' + ['Employee', 'Date', 'Status', 'Login', 'Logout', 'Hours', 'OT hours'].map(h => `<th class="py-2.5 px-3">${h}</th>`).join('') + '</tr>';
+    '<tr>' + ['Employee', 'Date', 'Status', 'Login', 'Logout', 'In Photo', 'Out Photo', 'Hours', 'OT hours'].map(h => `<th class="py-2.5 px-3">${h}</th>`).join('') + '</tr>';
 
   const seesAll = () => isAdminUser() || isCeo();
   function ledgerData() {
@@ -1448,8 +1556,10 @@
       else if (r.ot) ot = `${formatDurationHms(r.ot)} ` + (r.logoutTime !== '-' && canApprove(r.user)
         ? `<button type="button" class="text-green-700 font-bold underline" data-id="${escapeHtml(r.user.id)}" data-date="${r.date}" data-sec="${r.ot}">Approve</button>`
         : '(pending)');
-      return '<tr>' + ['Employee', 'Date', 'Status', 'Login', 'Logout', 'Hours', 'Overtime']
-        .map((label, i) => `<td data-label="${label}" class="py-2.5 px-3 whitespace-nowrap">${[escapeHtml(r.user.name), r.date, escapeHtml(r.status), escapeHtml(r.loginTime), escapeHtml(r.logoutTime), formatDurationHms(r.workingSeconds), ot][i]}</td>`).join('') + '</tr>';
+      const inThumb = renderPhotoThumb(r.checkInPhoto, `${r.user.name} — Check-In (${r.date})`);
+      const outThumb = renderPhotoThumb(r.checkOutPhoto, `${r.user.name} — Check-Out (${r.date})`);
+      return '<tr>' + ['Employee', 'Date', 'Status', 'Login', 'Logout', 'In Photo', 'Out Photo', 'Hours', 'Overtime']
+        .map((label, i) => `<td data-label="${label}" class="py-2.5 px-3 whitespace-nowrap">${[escapeHtml(r.user.name), r.date, escapeHtml(r.status), escapeHtml(r.loginTime), escapeHtml(r.logoutTime), inThumb, outThumb, formatDurationHms(r.workingSeconds), ot][i]}</td>`).join('') + '</tr>';
     }).join('');
   };
   $('ledgerTableBody').closest('table').classList.add('responsive-table');
@@ -1500,7 +1610,11 @@
       <label class="text-xs">Login<input id="hlIn" type="time" class="${field}"></label><label class="text-xs">Logout<input id="hlOut" type="time" class="${field}"></label>
       <select id="hlStatus" class="${field} col-span-2"><option>Present</option><option>Absent</option><option>Leave</option><option>Week Off</option></select>
       <button class="${btn} col-span-2">Save Attendance</button></form>`) +
-    box('All Employee Attendance Logs', '<div id="hlLogs" class="overflow-auto max-h-80"></div>') +
+    box('All Employee Attendance Logs', `<div class="flex flex-wrap gap-2 items-center">
+      <input id="hlLogsDateFilter" type="date" aria-label="Filter logs by date" class="bg-gray-50 border border-gray-300 rounded-xl px-3 py-1.5 text-xs font-semibold" />
+      <select id="hlLogsStoreFilter" aria-label="Filter logs by store" class="bg-gray-50 border border-gray-300 rounded-xl px-3 py-1.5 text-xs font-semibold"><option value="">All Stores</option></select>
+      <button type="button" id="hlLogsClearFilter" class="px-3 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold">Clear</button>
+    </div><div id="hlLogs" class="overflow-auto max-h-80"></div>`) +
     box('Password Reset', `<form id="hlReset" class="space-y-2"><input id="hlResetEmp" class="${field}" required placeholder="Type employee ID">
       <button class="${btn}">Reset password to 1234</button></form>`);
   $('tab1View').append(panel);
@@ -1534,9 +1648,6 @@
     const inSec = parseTimeToSeconds(r.checkInTime);
     return inSec === null ? Number(r.workingSeconds || 0) : Math.max(0, now - inSec);
   };
-  const photoThumb = (src, label) => src
-    ? `<img src="${escapeHtml(src)}" alt="${escapeHtml(label)}" class="w-9 h-9 rounded-lg object-cover border border-gray-200 inline-block" />`
-    : '<span class="text-gray-400">-</span>';
 
   const table = (rows, withPhotos = false) => {
     const headers = withPhotos
@@ -1548,8 +1659,8 @@
       rows.map(r => {
         const inT = r.checkInTime ? normalizeTimeDisplay(r.checkInTime) : '-';
         const outT = r.checkOutTime ? normalizeTimeDisplay(r.checkOutTime) : '-';
-        const inP = photoThumb(r.checkInPhoto || r.photoUrl, 'In photo');
-        const outP = photoThumb(r.checkOutPhoto, 'Out photo');
+        const inP = renderPhotoThumb(r.checkInPhoto || r.photoUrl, `${r.empName} — Check-In (${r.date})`);
+        const outP = renderPhotoThumb(r.checkOutPhoto, `${r.empName} — Check-Out (${r.date})`);
         const cells = withPhotos
           ? [escapeHtml(r.empName), escapeHtml(r.storeCode), escapeHtml(r.date), escapeHtml(r.status), escapeHtml(inT), escapeHtml(outT), inP, outP, formatDurationHms(worked(r))]
           : [escapeHtml(r.empName), escapeHtml(r.storeCode), escapeHtml(r.date), escapeHtml(r.status), escapeHtml(inT), escapeHtml(outT), formatDurationHms(worked(r))];
@@ -1558,13 +1669,45 @@
       }).join('') + '</tbody></table>';
   };
 
+  function refreshLogStoreFilter() {
+    const sel = $('hlLogsStoreFilter');
+    if (!sel) return;
+    const chosen = sel.value;
+    const codes = [...new Set([
+      ...state.stores.map(s => normalizeStoreCode(s.code)),
+      ...state.employees.map(e => normalizeStoreCode(e.storeCode)),
+      ...state.attendanceLogs.map(r => normalizeStoreCode(r.storeCode))
+    ].filter(Boolean))].sort();
+    sel.replaceChildren(new Option('All Stores', ''), ...codes.map(c => new Option(c, c)));
+    if (codes.includes(chosen)) sel.value = chosen;
+  }
+
   function renderPanel() {
     if (!isAdminUser()) return;
     applyManual();
+    refreshLogStoreFilter();
     const logs = [...state.attendanceLogs].sort((a, b) => b.date.localeCompare(a.date));
     $('hlLive').innerHTML = table(logs.filter(r => r.date === today()), false);
-    $('hlLogs').innerHTML = table(logs.filter(r => r.checkInTime || r.checkOutTime || r.status === 'Leave' || r.status === 'Week Off'), true);
+
+    const dateVal = $('hlLogsDateFilter')?.value || '';
+    const storeVal = normalizeStoreCode($('hlLogsStoreFilter')?.value || '');
+    const filteredLogs = logs.filter(r => {
+      const hasActivity = r.checkInTime || r.checkOutTime || r.status === 'Leave' || r.status === 'Week Off' || r.checkInPhoto || r.checkOutPhoto;
+      if (!hasActivity) return false;
+      if (dateVal && r.date !== dateVal) return false;
+      if (storeVal && normalizeStoreCode(r.storeCode) !== storeVal) return false;
+      return true;
+    });
+    $('hlLogs').innerHTML = table(filteredLogs, true);
   }
+  $('hlLogsDateFilter').addEventListener('change', renderPanel);
+  $('hlLogsStoreFilter').addEventListener('change', renderPanel);
+  $('hlLogsClearFilter').addEventListener('click', () => {
+    $('hlLogsDateFilter').value = '';
+    $('hlLogsStoreFilter').value = '';
+    renderPanel();
+  });
+
   function fillLists() {
     const staff = state.employees.filter(e => normalizeId(e.id) !== 'sam-admin');
     ['hlEmp'].forEach(id => {
@@ -1645,7 +1788,6 @@
 })();
 </script>
 
-<script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/dist/face-api.js"></script>
 <script>
 (() => {
   const $ = id => document.getElementById(id);
@@ -1740,13 +1882,7 @@
   const baseApply = applyRoleAccessUI;
   applyRoleAccessUI = () => { baseApply(); setTimeout(() => { checkPin(); renderLedger(); }); };
 
-  /* Face match + blink */
-  const URLM = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/model/';
-  let models, busy = false;
-  const load = () => models ||= Promise.all(['tinyFaceDetector', 'faceLandmark68Net'].map(n => faceapi.nets[n].loadFromUri(URLM))).catch(e => { models = null; throw e; });
-  const detect = src => faceapi.detectAllFaces(src, new faceapi.TinyFaceDetectorOptions({ inputSize: 320 })).withFaceLandmarks();
-  const gap = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
-  const ear = e => (gap(e[1], e[5]) + gap(e[2], e[4])) / (2 * gap(e[0], e[3]));
+  /* One-tap un-mirrored live camera photo capture */
   const badge = t => $('step3Badge').textContent = t;
   function stopCam() {
     const video = $('cameraVideo');
@@ -1757,32 +1893,23 @@
     $('camContainer').classList.add('hidden');
   }
   function reset() { window.hlFaceOk = false; badge('Waiting'); $('mathCaptchaAnswer').value = ''; generateCaptcha(); stopCam(); }
-  $('captureFaceBtn').textContent = 'Blink to capture photo';
-  $('captureFaceBtn').addEventListener('click', async () => {
+  $('captureFaceBtn').textContent = 'Capture Photo';
+  $('captureFaceBtn').addEventListener('click', () => {
     const u = state.currentUser, video = $('cameraVideo');
-    if (!u || busy) return;
-    if (!video.srcObject?.active) return alert('Open the live camera first.');
-    busy = true; window.hlFaceOk = false;
-    try {
-      badge('Loading…'); await load(); badge('Look and blink');
-      let open = false, closed = false;
-      for (const end = Date.now() + 20000; Date.now() < end && state.currentUser === u;) {
-        const faces = await detect(video);
-        await new Promise(r => setTimeout(r, 30));
-        if (faces.length !== 1) { open = closed = false; continue; }
-        const l = faces[0].landmarks, v = (ear(l.getLeftEye()) + ear(l.getRightEye())) / 2;
-        if (v > 0.27) { if (closed) { window.hlFaceOk = u.id; break; } open = true; }
-        else if (v < 0.22 && open) closed = true;
-      }
-      badge(window.hlFaceOk ? 'Verified' : 'Failed, try again');
-      if (window.hlFaceOk) {
-        const c = document.createElement('canvas'); c.width = 200; c.height = Math.round(200 * video.videoHeight / video.videoWidth);
-        c.getContext('2d').drawImage(video, 0, 0, c.width, c.height);
-        window.hlShot = c.toDataURL('image/jpeg', 0.6); stopCam();
-        setTimeout(() => { if (window.hlFaceOk === u.id) { window.hlFaceOk = false; badge('Expired'); } }, 120000);
-      }
-    } catch { badge('Error'); alert('Liveness check could not run. Check your internet connection.'); }
-    finally { busy = false; }
+    if (!u) return;
+    if (!video.srcObject?.active || !video.videoWidth || !video.videoHeight) return alert('Open the live camera first.');
+    const c = document.createElement('canvas');
+    c.width = 320;
+    c.height = Math.round(320 * video.videoHeight / video.videoWidth);
+    const ctx = c.getContext('2d');
+    // Draw un-mirrored frame directly matching scaleX(1)
+    ctx.drawImage(video, 0, 0, c.width, c.height);
+    window.hlShot = c.toDataURL('image/jpeg', 0.72);
+    window.hlFaceOk = u.id;
+    badge('Verified');
+    stopCam();
+    alert('Photo captured and Step 3 verified.');
+    setTimeout(() => { if (window.hlFaceOk === u.id) { window.hlFaceOk = false; badge('Expired'); } }, 120000);
   });
 
   /* Both actions verified, once per day. window capture runs before other guards */
@@ -1795,7 +1922,7 @@
     else if (id === 'checkOutBtn' && rec?.checkOutTime) msg = 'You have already checked out today.';
     else if ($('step1Badge').textContent !== 'Verified') msg = 'Verify your store location first.';
     else if (parseInt($('mathCaptchaAnswer').value, 10) !== window.captchaAns) msg = 'Solve the captcha.';
-    else if (window.hlFaceOk !== u.id) msg = 'Complete face verification first.';
+    else if (window.hlFaceOk !== u.id) msg = 'Capture your live photo first.';
     if (msg) { alert(msg); e.stopPropagation(); e.preventDefault(); return; }
     if (!window.hlGate(e)) return;
     setTimeout(() => { reset(); $('step1Badge').textContent = 'Not Verified'; $('step2Badge').textContent = 'Locked'; });
@@ -1871,7 +1998,7 @@
     }
   }, true);
 
-  /* Fresh GPS check on every check-in and check-out */
+  /* Fresh GPS check on every check-in and check-out (indoor/dark-store tolerances) */
   let locating = false, pass = '';
   window.hlGate = e => {
     const el = e.target;
@@ -1885,8 +2012,9 @@
       if (!s) return fail('No location is set for your store.');
       const [lat, lng] = s.coords.split(',').map(Number), r = Math.PI / 180, c = p.coords;
       const d = 12742000 * Math.asin(Math.sqrt(Math.sin((lat - c.latitude) * r / 2) ** 2 + Math.cos(lat * r) * Math.cos(c.latitude * r) * Math.sin((lng - c.longitude) * r / 2) ** 2));
-      if (!c.accuracy || c.accuracy > 100 || Date.now() - p.timestamp > 30000) return fail('GPS reading is unreliable. Turn on precise location and try again.');
+      if (!c.accuracy || c.accuracy > 500 || Date.now() - p.timestamp > 60000) return fail('GPS reading is unreliable. Turn on precise location and try again.');
       if (!(d <= Number(s.radius))) return fail(`Blocked: ${Math.round(d)}m from store (limit ${s.radius}m).`);
+      state.storeCoords = { lat, lng, radius: Number(s.radius) };
       state.lastGpsDistanceM = Math.round(d); locating = false; pass = el.id; el.click();
     }, () => fail('Location access is required.'), { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 });
     return false;
