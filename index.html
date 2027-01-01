@@ -621,9 +621,16 @@
         finally { this.pending--; }
       },
       async bootstrap() {
+        let why = 'Cannot reach the script. Check the internet, and set the deployment to Execute as: Me, Who has access: Anyone.';
         try {
-          const data = await (await fetch(`${SHEETS_API_URL}?action=bootstrap`)).json();
-          if (!data.ok || data.v !== 2) throw 0;
+          const res = await fetch(`${SHEETS_API_URL}?action=bootstrap`);
+          const text = await res.text();
+          let data;
+          try { data = JSON.parse(text); }
+          catch { why = `The script returned an error page (${res.status}): ${text.replace(/<style[\s\S]*?<\/style>|<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160)}`; throw 0; }
+          if (!data.ok) { why = `Script error: ${data.error || 'unknown'}`; throw 0; }
+          if (data.v !== 2) { why = 'The old script is still live. Paste the new Code.gs, then Deploy > Manage deployments > Edit > New version.'; throw 0; }
+          why = 'Connected, but the sheet data could not be read by the app.';
           const kv = {};
           data.kv.forEach(r => { if (r.value !== '') (kv[r.key] ||= {})[r.field] = JSON.parse(r.value); });
           Object.entries(kv).forEach(([k, v]) => hlMem[k] = JSON.stringify('_' in v ? v._ : v));
@@ -634,16 +641,23 @@
           window.hlData = data;
           setTimeout(hlResume);
           return data;
-        } catch { hlLock('Google Sheets is not connected. The app stays locked until it syncs.'); return null; }
+        } catch (err) { console.error(err); hlLock(why); return null; }
       }
     };
     function logLine(a) { const d = document.createElement('div'); d.textContent = `${a.timestamp} ${a.actorId} ${a.type} ${a.message}`; document.getElementById('auditLogBox').append(d); }
     const hlGate0 = document.createElement('div');
-    hlGate0.style.cssText = 'position:fixed;inset:0;z-index:99;background:#111827;color:#fff;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;padding:24px;text-align:center';
-    hlGate0.innerHTML = '<p>Connecting to Google Sheets…</p><button type="button" style="background:#ea580c;padding:10px 24px;border-radius:12px">Retry</button>';
-    document.body.append(hlGate0);
-    function hlLock(m) { hlGate0.firstChild.textContent = m; hlGate0.style.display = 'flex'; updateSyncBadge('Sheets: Offline', 'warn'); }
-    function hlUnlock() { hlGate0.style.display = 'none'; }
+    hlGate0.style.cssText = 'background:#fef3c7;color:#78350f;border-radius:12px;padding:12px;font-size:12px;margin-bottom:12px';
+    hlGate0.innerHTML = '<p>Connecting to Google Sheets…</p><button type="button" style="margin-top:8px;background:#ea580c;color:#fff;padding:8px 20px;border-radius:10px">Retry</button>';
+    document.getElementById('loginForm').prepend(hlGate0);
+    const hlSignIn = off => document.querySelectorAll('#loginForm [type="submit"], #loginForm button:not([type])').forEach(b => { b.disabled = off; b.style.opacity = off ? .5 : 1; });
+    function hlShow(inApp) {
+      document.getElementById('loginView').classList.toggle('hidden', inApp);
+      ['navBar', 'dashboardView', 'logoutBtn'].forEach(i => document.getElementById(i).classList.toggle('hidden', !inApp));
+    }
+    function hlLock(m) { hlGate0.firstChild.textContent = m; hlGate0.style.display = 'block'; hlSignIn(true); hlShow(false); updateSyncBadge('Sheets: Offline', 'warn'); }
+    function hlUnlock() { hlGate0.style.display = 'none'; hlSignIn(false); if (state.currentUser) hlShow(true); }
+    hlSignIn(true);
+    addEventListener('submit', e => { if (e.target.id === 'loginForm' && hlGate0.style.display !== 'none') { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
     hlGate0.lastChild.onclick = async () => {
       const q = SheetsSync.failed.splice(0);
       if (!q.length) return location.reload();
