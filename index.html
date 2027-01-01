@@ -799,23 +799,6 @@
           });
         });
       }
-      if (Array.isArray(data.rolePermissions) && data.rolePermissions.length) {
-        data.rolePermissions.forEach(item => {
-          const role = String(item.role || '').trim();
-          if (!role || role.toLowerCase() === 'admin / ops lead') return;
-          try {
-            const parsed = typeof item.permissionsJson === 'string' ? JSON.parse(item.permissionsJson) : item.permissionsJson;
-            if (parsed && typeof parsed === 'object') {
-              const matchedKey = Object.keys(state.rbac).find(r => r.trim().toLowerCase() === role.toLowerCase()) || role;
-              const merged = Object.assign({}, DEFAULT_RBAC[matchedKey] || DEFAULT_RBAC['Employee'], parsed);
-              if ('manageStores' in parsed && !('addStores' in parsed)) merged.addStores = Boolean(parsed.manageStores);
-              merged.deleteStores = false;
-              state.rbac[matchedKey] = merged;
-            }
-          } catch {}
-        });
-        saveRbac(state.rbac);
-      }
       if (state.currentUser) { initRbacUI(); applyRoleAccessUI(); renderRoster(); renderStores(); renderLedger(); }
     })();
 
