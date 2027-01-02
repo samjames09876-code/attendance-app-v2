@@ -2231,5 +2231,145 @@
   setInterval(() => { beat(); pull(); }, 20000);
 })();
 </script>
+<style>
+#tab1View:not(.hidden){display:flex;flex-direction:column;gap:1.25rem}#tab1View>*{margin:0!important}
+.hlx{background:#fff;border:1px solid #e5e7eb;border-radius:1rem;padding:1rem;font-size:12px;display:grid;gap:8px}
+.hlx h3{font-weight:700;font-size:14px}.hlx input:not([type=checkbox]),.hlx select{border:1px solid #d1d5db;border-radius:.6rem;padding:8px;width:100%}
+.hlx button{background:var(--acc,#ea580c);color:#fff;border-radius:.6rem;padding:8px 12px;font-weight:700}
+.hlx .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.hlx .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+body .bg-orange-600{background-color:var(--acc,#ea580c)}body .text-orange-600{color:var(--acc,#ea580c)}body .to-orange-600{--tw-gradient-to:var(--acc,#ea580c) var(--tw-gradient-to-position)}
+body.no-ot #otQueue,body.no-ot #ledgerTableBody td:nth-child(9),body.no-ot #ledgerTableBody~*,body.no-ot table:has(#ledgerTableBody) th:nth-child(9){display:none}
+body.no-leave .hl-leave,body.no-audit .hl-audit{display:none!important}
+</style>
+<script>
+(() => {
+  const $ = id => document.getElementById(id), me = () => state.currentUser, esc = escapeHtml;
+  const CFG = 'hl_app_config_v1', ROS = 'hl_roster_v1';
+  const load = k => { try { return JSON.parse(hlStore.getItem(k)) || {}; } catch { return {}; } };
+  const defs = { appName: 'Hanumant Logistics Attendance System', greet: 'Hi, {name} 👋', checkIn: 'Mark Present (Check-In)', M: '09:00', E: '14:00', N: '22:00', grace: 15, hd: 5, acc: '#ea580c', font: 16, ot: true, leave: true, audit: true, order: [] };
+  const cfg = () => ({ ...defs, ...load(CFG) });
+  const NAMES = { M: 'Morning', E: 'Evening', N: 'Night', WO: 'Week Off', L: 'Leave' };
+  const planner = () => !!me() && (isAdminUser() || can('manageLeave'));
+  const team = () => isAdminUser() ? state.employees : state.employees.filter(u => normalizeStoreCode(u.storeCode) === normalizeStoreCode(me().storeCode));
+  const shiftOf = (id, date) => load(ROS)[`${id}|${date.slice(0, 7)}`]?.[date.slice(8)];
+  const card = (id, html, view) => { const d = document.createElement('div'); d.id = id; d.className = 'hlx'; d.innerHTML = html; $(view).append(d); return d; };
+
+  /* Late, half day, rostered week off and leave */
+  const baseRows = getUserMonthRows;
+  getUserMonthRows = (user, month) => {
+    const out = baseRows(user, month), c = cfg();
+    out.rows.forEach(r => {
+      const s = shiftOf(user.id, r.date);
+      if (r.loginTime === '-' && ['WO', 'L'].includes(s) && ['Upcoming', 'Absent', 'Week Off'].includes(r.status)) {
+        const key = { Absent: 'absent', 'Week Off': 'wo' }[r.status]; if (key) out.counts[key]--;
+        out.counts[s === 'L' ? 'leave' : 'wo']++; r.status = NAMES[s]; return;
+      }
+      if (r.status !== 'Present') return;
+      if (r.logoutTime !== '-' && r.workingSeconds < c.hd * 3600) r.status = 'HD';
+      const at = parseTimeToSeconds(r.loginTime);
+      if (c[s] && at !== null) {
+        const [h, m] = c[s].split(':').map(Number), diff = (at / 60 - h * 60 - m + 1440) % 1440;
+        if (diff > c.grace && diff < 720) r.status += ' (Late)';
+      }
+    });
+    return out;
+  };
+
+  /* Roster planner and CSV upload */
+  const mine = card('myShifts', '', 'tab1View');
+  const plan = card('planner', `<h3>Shift and roster planner</h3><select id="rpEmp"></select><div class="two"><label>From<input id="rpFrom" type="date"></label><label>To<input id="rpTo" type="date"></label></div><select id="rpCode">${Object.entries(NAMES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select><button id="rpSave" type="button">Assign shift</button><h3>Upload CSV</h3><p>Columns: empId,date,code. Date as YYYY-MM-DD. Code: M, E, N, WO, L (roster), or Present, Absent, Leave, Week Off (daily status).</p><input id="rpFile" type="file" accept=".csv"><button id="rpUp" type="button">Import CSV</button><p id="rpMsg"></p>`, 'tab1View');
+  const saveRoster = items => {
+    const all = load(ROS);
+    items.forEach(([id, date, code]) => { const k = `${id}|${date.slice(0, 7)}`; all[k] = { ...all[k], [date.slice(8)]: code }; });
+    hlStore.setItem(ROS, JSON.stringify(all));
+  };
+  $('rpSave').onclick = () => {
+    const a = $('rpFrom').value, b = $('rpTo').value || a, items = [];
+    if (!planner() || !a || b < a) return alert('Pick a valid date range.');
+    for (let t = Date.parse(a); t <= Date.parse(b) && items.length < 62; t += 864e5) items.push([$('rpEmp').value, new Date(t).toISOString().slice(0, 10), $('rpCode').value]);
+    saveRoster(items); renderLedger(); $('rpMsg').textContent = `${items.length} days assigned.`;
+  };
+  $('rpUp').onclick = async () => {
+    const file = $('rpFile').files[0]; if (!planner() || !file) return alert('Choose a CSV file.');
+    const roster = [], bad = []; let saved = 0;
+    $('rpUp').disabled = true; $('rpMsg').textContent = 'Importing…';
+    for (const [i, line] of (await file.text()).split(/\r?\n/).entries()) {
+      const [id, date, raw] = line.split(',').map(x => x.trim());
+      if (!line.trim() || (i === 0 && /emp/i.test(id))) continue;
+      const u = team().find(x => normalizeId(x.id) === normalizeId(id));
+      const code = String(raw).toUpperCase(), status = ['Present', 'Absent', 'Leave', 'Week Off'].find(s => s.toUpperCase() === code);
+      if (!u || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !(NAMES[code] || status)) { bad.push(i + 1); continue; }
+      if (NAMES[code]) { roster.push([u.id, date, code]); continue; }
+      if (date > hlDay().slice(0, 10) && ['Present', 'Absent'].includes(status)) { bad.push(i + 1); continue; }
+      if (state.attendanceLogs.some(r => r.date === date && r.empId === u.id && r.checkInTime)) { bad.push(i + 1); continue; }
+      const record = { date, empId: u.id, empName: u.name, storeCode: u.storeCode, status, checkInTime: '', checkOutTime: '', checkInPhoto: '', checkOutPhoto: '', workingSeconds: 0, _updatedAt: Date.now() };
+      upsertAttendanceLog(record); await SheetsSync.send({ action: 'checkIn', record }); saved++;
+    }
+    if (roster.length) saveRoster(roster);
+    renderLedger(); $('rpUp').disabled = false;
+    $('rpMsg').textContent = `Imported ${roster.length + saved} rows.${bad.length ? ' Skipped lines: ' + bad.join(', ') : ''}`;
+  };
+
+  /* Overtime queue and payroll file */
+  const otq = card('otQueue', '<h3>Overtime approval queue</h3><div id="otList"></div><button id="payBtn" type="button">Download approved OT for payroll</button>', 'tab3View');
+  $('payBtn').onclick = () => {
+    const month = $('ledgerMonthInput').value || hlDay().slice(0, 7), sum = {}, ok = load('hl_ot_approvals_v1');
+    team().forEach(u => Object.entries(ok).forEach(([k, v]) => { const [id, d] = k.split('|'); if (id === u.id && d.startsWith(month)) sum[id] = (sum[id] || 0) + v.seconds; }));
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['empId,month,approvedOTHours\n' + Object.entries(sum).map(([id, s]) => `${id},${month},${(s / 3600).toFixed(2)}`).join('\n')], { type: 'text/csv' }));
+    a.download = `approved-ot-${month}.csv`; a.click();
+  };
+
+  /* Settings (admin, inside System tab) */
+  const inp = (k, label, type = 'text') => `<label>${label}<input id="c_${k}" type="${type}"></label>`;
+  const set = card('settings', `<h3>Page layout and settings</h3><div class="two">${inp('appName', 'App name')}${inp('greet', 'Welcome greeting ({name})')}${inp('checkIn', 'Check-in button')}${inp('M', 'Morning starts', 'time')}${inp('E', 'Evening starts', 'time')}${inp('N', 'Night starts', 'time')}${inp('grace', 'Late grace (minutes)', 'number')}${inp('hd', 'Half day below (hours)', 'number')}${inp('acc', 'Accent colour', 'color')}${inp('font', 'Font size (px)', 'number')}</div><div class="row">${[['ot', 'Overtime'], ['leave', 'Leave requests'], ['audit', 'Audit logs']].map(([k, v]) => `<label><input id="c_${k}" type="checkbox"> Show ${v}</label>`).join('')}</div><h3>Attendance card order</h3><div id="cardList"></div><button id="cfgSave" type="button">Save settings</button>`, 'tab4View');
+  const cards = [...$('tab1View').children].filter(el => el !== plan);
+  const labels = ['Welcome banner', 'Summary tiles', 'Card 3', 'Card 4', 'Check-in buttons', 'Card 6'];
+  cards.forEach((el, i) => { el.dataset.card ||= el.id || 'c' + i; el.dataset.label = el === mine ? 'My upcoming shifts' : el.querySelector('h3')?.textContent.trim() || labels[i] || `Card ${i + 1}`; });
+  let order = [];
+  const drawOrder = () => { $('cardList').innerHTML = order.map((k, i) => `<div class="row"><button type="button" data-i="${i}" data-d="-1">↑</button><button type="button" data-i="${i}" data-d="1">↓</button>${esc(cards.find(c => c.dataset.card === k).dataset.label)}</div>`).join(''); };
+  $('cardList').onclick = e => { const { i, d } = e.target.dataset; if (!d) return; const j = +i + +d; if (j < 0 || j >= order.length) return; [order[i], order[j]] = [order[j], order[+i]]; drawOrder(); };
+  const fillSettings = () => {
+    const c = cfg(); Object.keys(defs).forEach(k => { const el = $('c_' + k); if (el) el[el.type === 'checkbox' ? 'checked' : 'value'] = c[k]; });
+    const keys = cards.map(x => x.dataset.card); order = [...c.order.filter(k => keys.includes(k)), ...keys.filter(k => !c.order.includes(k))]; drawOrder();
+  };
+  $('cfgSave').onclick = () => {
+    if (!isAdminUser()) return;
+    const c = { order }; Object.keys(defs).forEach(k => { const el = $('c_' + k); if (el) c[k] = el.type === 'checkbox' ? el.checked : el.type === 'number' ? Number(el.value) : el.value; });
+    c.font = Math.min(20, Math.max(13, c.font || 16));
+    hlStore.setItem(CFG, JSON.stringify(c)); apply(); renderLedger(); alert('Settings saved.');
+  };
+
+  function apply() {
+    if (!me()) return;
+    const c = cfg();
+    document.title = c.appName; $('welcomeHeading').textContent = c.greet.replace('{name}', me().name);
+    $('welcomeHeading').nextElementSibling.textContent = c.appName;
+    if (!$('checkInBtn').disabled) $('checkInBtn').textContent = c.checkIn;
+    document.documentElement.style.setProperty('--acc', c.acc); document.documentElement.style.fontSize = c.font + 'px';
+    ['ot', 'leave', 'audit'].forEach(k => document.body.classList.toggle('no-' + k, !c[k]));
+    $('lvEmp')?.parentElement.classList.add('hl-leave'); if ($('lvEmp')) $('lvEmp').parentElement.style.order = 98; $('auditLogBox').parentElement.classList.add('hl-audit');
+    cards.forEach(el => { const i = c.order.indexOf(el.dataset.card); el.style.order = i < 0 ? 50 : i; }); plan.style.order = 99;
+    /* Hide what the role cannot use */
+    [['empForm', 'editEmployee'], ['storeForm', 'addStores']].forEach(([id, p]) => $(id)?.classList.toggle('hidden', !can(p)));
+    $('navBar').classList.toggle('hidden', [...document.querySelectorAll('.tab-btn')].filter(b => can(b.dataset.tab)).length < 2);
+    plan.classList.toggle('hidden', !planner()); set.classList.toggle('hidden', !isAdminUser());
+    const old = $('rpEmp').value;
+    $('rpEmp').replaceChildren(...team().map(u => new Option(`${u.name} (${u.id})`, u.id))); if (old) $('rpEmp').value = old;
+    const today = Date.parse(hlDay().slice(0, 10));
+    mine.innerHTML = '<h3>My upcoming shifts</h3>' + (Array.from({ length: 14 }, (_, i) => new Date(today + i * 864e5).toISOString().slice(0, 10)).filter(d => shiftOf(me().id, d)).map(d => `<div>${hlDate(d)}: ${NAMES[shiftOf(me().id, d)]}</div>`).join('') || '<div>No shifts assigned for the next 14 days.</div>');
+  }
+  const baseAccess = applyRoleAccessUI;
+  applyRoleAccessUI = () => { baseAccess(); apply(); fillSettings(); };
+  const baseLedger = renderLedger;
+  renderLedger = () => {
+    baseLedger(); if (!me()) return; apply();
+    const btns = [...document.querySelectorAll('#ledgerTableBody button[data-sec]')];
+    $('otList').replaceChildren(...btns.map(b => { const x = document.createElement('button'); x.type = 'button'; x.textContent = `Approve ${b.dataset.id}, ${hlDate(b.dataset.date)}, ${formatDurationHms(b.dataset.sec)}`; x.onclick = () => b.click(); x.style.margin = '0 6px 6px 0'; return x; }));
+    if (!btns.length) $('otList').textContent = 'Nothing waiting for approval this month.';
+    otq.classList.toggle('hidden', !planner() && !can('approveOT'));
+  };
+})();
+</script>
 </body>
 </html>
